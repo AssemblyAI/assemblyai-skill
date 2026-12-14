@@ -439,7 +439,7 @@ See `references/dictation.md` for the endpoint, config limits, error shapes, and
 
 ## 12. Text-to-Speech (SDK ≥4.42.0)
 
-`client.tts` speaks text with AssemblyAI's Text-to-Speech API. Requests go to `ttsBaseUrl` (`https://tts.us.assemblyai.com` by default; set `https://tts.eu.assemblyai.com` for the EU data zone). Name the voice with `voice_id` (sessions: `voiceId`); `aai-kyla` is the recommended voice.
+`client.tts` speaks text with AssemblyAI's Text-to-Speech API. Requests go to `ttsBaseUrl` (`https://tts.us.assemblyai.com` by default; set `https://tts.eu.assemblyai.com` for the EU data zone). Name the voice with `voice_id` (sessions: `voiceId`); `aai-montgomery` is the recommended voice.
 
 ```typescript
 import { AssemblyAI } from "assemblyai";
@@ -452,13 +452,13 @@ const client = new AssemblyAI({
 // One text in, the whole clip out (request fields are snake_case)
 const response = await client.tts.synthesize({
   text: "Hello from AssemblyAI.",
-  voice_id: "aai-kyla",
+  voice_id: "aai-montgomery",
   container: "wav",
 });
 // response.audio is a Uint8Array
 
 // A WebSocket session for text streamed from an LLM (session params are camelCase)
-const session = client.tts.session({ voiceId: "aai-kyla" });
+const session = client.tts.session({ voiceId: "aai-montgomery" });
 await session.connect();
 for (const token of ["I can help ", "with that."]) {
   session.generate(token); // Texts are joined exactly as sent: include the spaces

@@ -302,12 +302,12 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 | LLM Gateway response `choices[i].tool_calls` | Tool calls live under `message`: `choices[i].message.tool_calls`, not at the choice level |
 | Speech Understanding without the `request` wrapper | Features nest under `speech_understanding.request.<feature>` — `speech_understanding.translation` (no `.request`) is invalid. Results come back under `speech_understanding.response.<feature>` |
 | Custom Formatting params as booleans | `date`/`phone_number`/`email` are **format-pattern strings** (e.g. `"mm/dd/yyyy"`), not `true`/`false`. Only `format_utterances` is a boolean |
-| TTS `voice: "aai-kyla"` | Rejected with validation error — name the voice with `voice_id` (e.g. `voice_id="aai-kyla"` or `TTSConfig(voice_id=...)`) |
+| TTS `voice: "aai-montgomery"` | Rejected with validation error — name the voice with `voice_id` (e.g. `voice_id="aai-montgomery"` or `TTSConfig(voice_id=...)`) |
 | Calling `https://api.assemblyai.com` for TTS | 404 — TTS runs on dedicated endpoints: `https://tts.us.assemblyai.com` and `https://tts.eu.assemblyai.com` |
 | Setting `container="wav"` with `encoding="mp3"` | Rejected with validation error — WAV container only applies to PCM and G.711 codecs |
 | Omitting `session.flush()` in TTS WebSocket | Short text isn't spoken until the session ends (`Terminate` flushes it), so the reply arrives late — call `session.flush()` as soon as each reply's text is complete |
 | TTS `session.audio()` with no id after `session.flush()` | Hangs: with no id it reads the request still being written. Pass the id `flush()` returns: `session.audio(session.flush())` |
-| Using a bare voice name (`jane`) as a TTS `voice_id` | `voice_not_found` — TTS takes the library slug, `aai-jane` |
+| Using a bare voice name (`montgomery`) as a TTS `voice_id` | `voice_not_found` — TTS takes the library slug, `aai-montgomery` |
 | Minting a TTS token with `POST` | Use `GET https://token.assemblyai.com/v1/token?product=tts&expires_in_seconds=60`; both query parameters are required |
 
 ## Reference Files
@@ -316,7 +316,7 @@ Read the relevant reference file based on what the user needs:
 
 | File | When to read |
 |------|-------------|
-| `references/text-to-speech.md` | Text-to-Speech API: REST `/v1/speech` and WebSocket `/v1/ws`, recommended voice `aai-kyla`, 11 built-in voices plus the voice catalog, six languages, cloned voices by zone, limits and close codes, OpenAI-compatible route, Python (`TextToSpeech`, `TTSSession`)/Node SDK surface, barge-in, token minting |
+| `references/text-to-speech.md` | Text-to-Speech API: REST `/v1/speech` and WebSocket `/v1/ws`, recommended voice `aai-montgomery`, 11 built-in voices plus the voice catalog, six languages, cloned voices by zone, limits and close codes, OpenAI-compatible route, Python (`TextToSpeech`, `TTSSession`)/Node SDK surface, barge-in, token minting |
 | `references/python-sdk.md` | Python SDK patterns and examples |
 | `references/js-sdk.md` | JavaScript/TypeScript SDK patterns |
 | `references/streaming.md` | Real-time/streaming STT: Universal-3.6 Pro (32 languages, `mode` presets, turn detection), v3 protocol and messages, `UpdateConfiguration`, diarization and `SpeakerRevision`, context carryover, voice focus, temp tokens, error codes |
