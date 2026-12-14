@@ -611,7 +611,7 @@ See `references/dictation.md` for the endpoint, config limits, error shapes, and
 
 ## 13. Text-to-Speech (TTS, SDK ≥1.8.2)
 
-AssemblyAI's Text-to-Speech API converts text into studio-quality audio in English, Spanish, German, French, Italian and Portuguese. Name the voice with `voice_id`: eleven built-in voices (`aai-jane`, the default, through `aai-vera`) speak all six languages, and the voice catalog adds more by the same `aai-` slug pattern, including `aai-kyla`, the recommended voice.
+AssemblyAI's Text-to-Speech API converts text into studio-quality audio in English, Spanish, German, French, Italian and Portuguese. Name the voice with `voice_id`: eleven built-in voices (`aai-jane` through `aai-vera`) speak all six languages, and the voice catalog adds more by the same `aai-` slug pattern, including `aai-montgomery`, the recommended voice. Leave `voice_id` out for the language's default voice.
 
 Requests route to `settings.tts_base_url` (`https://tts.us.assemblyai.com` by default; set `https://tts.eu.assemblyai.com` for EU data residency).
 
@@ -626,9 +626,9 @@ aai.settings.api_key = "YOUR_API_KEY"
 
 tts = aai.TextToSpeech()
 
-# Generate a WAV file with Kyla, the recommended voice
+# Generate a WAV file with Montgomery, the recommended voice
 config = aai.TTSConfig(
-    voice_id="aai-kyla",
+    voice_id="aai-montgomery",
     container=aai.TTSContainer.wav,
     sample_rate=24000,
 )
