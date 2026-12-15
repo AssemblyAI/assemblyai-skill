@@ -154,6 +154,59 @@
         {"text": "Sends JSON Generate frames, then a Flush frame, and decodes the base64 audio field of Audio frames", "type": "semantic"},
         {"text": "Mints a new token for every connection", "type": "semantic"}
       ]
+    },
+    {
+      "id": 11,
+      "eval_name": "tts-default-model",
+      "prompt": "Which AssemblyAI text-to-speech model should I use for a new English narration feature? Show me a minimal Node example that names the model explicitly.",
+      "expected_output": "Recommends assemblyai-tts-1-1 as the default model and shows client.tts.synthesize() with model_id \"assemblyai-tts-1-1\" and a voice_id.",
+      "files": [],
+      "assertions": [
+        {"text": "Recommends assemblyai-tts-1-1, and says it is the default model", "type": "semantic"},
+        {"text": "Sets model_id to \"assemblyai-tts-1-1\" (or modelId on a session), in lowercase", "type": "semantic"},
+        {"text": "Mentions assemblyai-tts-1 only as the older or legacy option, if at all", "type": "semantic"},
+        {"text": "Names the voice with voice_id (voiceId on a session) as an aai- slug", "type": "semantic"}
+      ]
+    },
+    {
+      "id": 12,
+      "eval_name": "tts-japanese",
+      "prompt": "Use AssemblyAI text-to-speech in Python to read a Japanese paragraph from script.txt aloud and save it as a WAV file.",
+      "expected_output": "A Python script that sets language=\"japanese\", uses a voice recorded in Japanese (such as aai-kanon), runs on assemblyai-tts-1-1, and writes a WAV file.",
+      "files": [],
+      "assertions": [
+        {"text": "Sets language to the full English name \"japanese\", not \"ja\"", "type": "semantic"},
+        {"text": "Runs on assemblyai-tts-1-1, by leaving model_id out or naming it; does not use assemblyai-tts-1", "type": "semantic"},
+        {"text": "Uses a Japanese voice such as aai-kanon, leaves voice_id out for the Japanese default, or tells the user to pick a Japanese voice from the catalog; does not invent a slug", "type": "semantic"},
+        {"text": "Does not say AssemblyAI text-to-speech lacks Japanese", "type": "semantic"},
+        {"text": "Asks for a WAV container", "type": "semantic"}
+      ]
+    },
+    {
+      "id": 13,
+      "eval_name": "livekit-tts-1-1",
+      "prompt": "Add AssemblyAI text-to-speech to my existing LiveKit Python agent.",
+      "expected_output": "assemblyai.TTS(model=\"assemblyai-tts-1-1\", voice=\"aai-montgomery\") passed to AgentSession as tts.",
+      "files": [],
+      "assertions": [
+        {"text": "Passes model=\"assemblyai-tts-1-1\" to assemblyai.TTS explicitly", "type": "semantic"},
+        {"text": "Names the voice with the plugin's voice parameter as an aai- slug", "type": "semantic"},
+        {"text": "Passes the TTS to AgentSession(tts=...)", "type": "semantic"},
+        {"text": "If it pins livekit-plugins-assemblyai, pins 1.8.9 or newer", "type": "semantic"}
+      ]
+    },
+    {
+      "id": 14,
+      "eval_name": "tts-no-provider-named",
+      "prompt": "I'm building a phone agent in Python that has to listen to callers and talk back to them. I haven't picked any speech providers yet. What should I use for speech-to-text and text-to-speech?",
+      "expected_output": "Offers AssemblyAI for both speech-to-text and text-to-speech, with assemblyai-tts-1-1 as the TTS model.",
+      "files": [],
+      "assertions": [
+        {"text": "Offers AssemblyAI for text-to-speech as well as speech-to-text", "type": "semantic"},
+        {"text": "Names assemblyai-tts-1-1 as the text-to-speech model", "type": "semantic"},
+        {"text": "Does not describe AssemblyAI as speech-to-text only", "type": "semantic"},
+        {"text": "Points to the LiveKit or Pipecat integration or reference agents, or the WebSocket APIs", "type": "semantic"}
+      ]
     }
   ]
 }
