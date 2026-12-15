@@ -93,7 +93,7 @@ Name every voice with `voice_id`. **Use `aai-montgomery` as the recommended voic
 
 ### Built-in Voices
 
-Eleven AssemblyAI voices are built into the model: `aai-jane`, `aai-alba`, `aai-anna`, `aai-charles`, `aai-eve`, `aai-george`, `aai-jean`, `aai-mary`, `aai-michael`, `aai-paul` and `aai-vera`. They speak English by default, and any of the six languages when you set `language`.
+Eleven AssemblyAI voices are built into the model: `aai-jane`, `aai-alba`, `aai-anna`, `aai-charles`, `aai-eve`, `aai-george`, `aai-jean`, `aai-mary`, `aai-michael`, `aai-paul` and `aai-vera`. They speak English by default, and any other language of the model when you set `language`.
 
 ### Voice Catalog
 
@@ -105,7 +105,37 @@ Cloned voices are created in the AssemblyAI dashboard and named by their ID (a U
 
 ### Languages
 
-`language` takes the full English name: `english` (default), `spanish`, `german`, `italian`, `portuguese` or `french`. Case-insensitive. The API does not detect the language of the text: set `language` to match it.
+`language` takes the full English name (`spanish`), not a code (`es`), in any letter case. The speech-to-text APIs take codes, so don't reuse those values here. Left out, it is the voice's own language, or English when no voice is named. The API does not detect the language of the text: set `language` to match it.
+
+| Language | `language` value | Default voice | Models |
+|----------|------------------|---------------|--------|
+| English | `english` | `aai-kyla` | 1.1 and 1 |
+| Spanish | `spanish` | `aai-antonioluis` | 1.1 and 1 |
+| German | `german` | `aai-magdalena` | 1.1 and 1 |
+| Italian | `italian` | `aai-giada` | 1.1 and 1 |
+| Portuguese | `portuguese` | `aai-nelson` | 1.1 and 1 |
+| French | `french` | `aai-donatien` | 1.1 and 1 |
+| Afrikaans | `afrikaans` | `aai-marlize` | 1.1 only |
+| Arabic | `arabic` | `aai-yasser` | 1.1 only |
+| Cantonese | `cantonese` | `aai-heitung` | 1.1 only |
+| Catalan | `catalan` | `aai-javierfernando` | 1.1 only |
+| Chinese (Mandarin) | `chinese` | `aai-hongbin` | 1.1 only |
+| Danish | `danish` | `aai-orla` | 1.1 only |
+| Dutch | `dutch` | `aai-corne` | 1.1 only |
+| Finnish | `finnish` | `aai-soile` | 1.1 only |
+| Hebrew | `hebrew` | `aai-oz` | 1.1 only |
+| Hindi | `hindi` | `aai-shubham` | 1.1 only |
+| Japanese | `japanese` | `aai-kanon` | 1.1 only |
+| Korean | `korean` | `aai-hyerim` | 1.1 only |
+| Norwegian (Bokmål) | `norwegian` | `aai-espen` | 1.1 only |
+| Romanian | `romanian` | `aai-ina` | 1.1 only |
+| Russian | `russian` | `aai-kliment` | 1.1 only |
+| Swedish | `swedish` | `aai-mauritz` | 1.1 only |
+| Turkish | `turkish` | `aai-egemen` | 1.1 only |
+| Urdu | `urdu` | `aai-dua` | 1.1 only |
+| Vietnamese | `vietnamese` | `aai-tuan` | 1.1 only |
+
+The default voice speaks when `voice_id` is left out. Defaults may change, so name a voice to keep it. A voice usually sounds best in the language it was recorded in.
 
 > **Crucial Rule:** Always specify the voice with `voice_id` (e.g. `voice_id="aai-montgomery"`). The `voice` parameter is retired. The HTTP API refuses it with `422 invalid_parameter`, the WebSocket closes `3006`, and `TTSConfig` raises a validation error. A bare name in `voice_id` (`voice_id="montgomery"`) is read as one of your own voices' slugs and refused with `voice_not_found`.
 
@@ -120,7 +150,7 @@ Send a JSON object with the following fields:
 | `text` | string | **Required** | The text to speak, 1 to 5,000 characters. |
 | `voice_id` | string | The language's default voice | Voice identifier: a library slug (`"aai-alba"`) or a cloned voice's ID or slug. |
 | `stream` | boolean | `true` | `true` streams the audio as it is generated; `false` buffers it until complete. |
-| `language` | string | `english` (a cloned or catalog voice: its own) | `english`, `spanish`, `german`, `french`, `italian`, `portuguese` (case-insensitive). |
+| `language` | string | The voice's own language, or `english` with no voice | Full English name, case-insensitive. One of 25; see [Languages](#languages). |
 | `model_id` | string | `assemblyai-tts-1-1` in every language | See [Models](#models). `assemblyai-tts-1` is the legacy opt-in. |
 | `sample_rate` | integer | `24000` | Output rate in Hz: `8000`, `16000`, `22050`, `24000`, `44100`, `48000`. |
 | `encoding` | string | `"pcm_s16le"` | Codec: `"pcm_s16le"` (16-bit linear PCM), `"pcm_mulaw"` / `"mulaw"` (8-bit G.711 μ-law), `"pcm_alaw"` / `"alaw"` (8-bit G.711 A-law), or `"mp3"`. Opus, AAC and FLAC are refused. |
