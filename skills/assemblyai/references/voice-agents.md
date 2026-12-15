@@ -185,9 +185,10 @@ LiveKit automatically forwards the agent's spoken replies to the STT as `agent_c
 
 ```bash
 # universal-3-6-pro needs pipecat-ai 1.9.0+; steering language_codes across all 32 languages needs 1.11.0+
-pip install "pipecat-ai[assemblyai,openai,cartesia]>=1.11"
-# or swap providers:
-pip install "pipecat-ai[assemblyai,anthropic,elevenlabs]>=1.11"
+# AssemblyAITTSService needs 1.15.0+.
+pip install "pipecat-ai[assemblyai,openai,silero]>=1.15"
+# or swap the LLM provider:
+pip install "pipecat-ai[assemblyai,anthropic,silero]>=1.15"
 ```
 
 Configure the service with `settings=AssemblyAISTTService.Settings(...)`. The older `connection_params=AssemblyAIConnectionParams(...)` is **deprecated** (removed in Pipecat 2.0), and it can't carry newer fields like `mode`, `voice_focus`, `language_codes`, or `agent_context`. The service's `model` default is still `universal-3-5-pro` (as of `pipecat-ai` 1.12), so **pass `model="universal-3-6-pro"`**.
@@ -270,8 +271,37 @@ stt = AssemblyAISTTService(
 )
 ```
 
+### Text-to-Speech (`AssemblyAITTSService`)
+
+```python
+import os
+
+from pipecat.services.assemblyai.tts import AssemblyAITTSService
+
+tts = AssemblyAITTSService(
+    api_key=os.getenv("ASSEMBLYAI_API_KEY"),
+    settings=AssemblyAITTSService.Settings(voice="aai-montgomery"),
+)
+
+# Another language: pick a voice recorded in it, and set language to match the text
+japanese_tts = AssemblyAITTSService(
+    api_key=os.getenv("ASSEMBLYAI_API_KEY"),
+    settings=AssemblyAITTSService.Settings(
+        voice="aai-kanon",
+        language="japanese",  # the full name: 1.18.0 and earlier don't convert Language.JA or "ja"
+    ),
+)
+```
+
+- `model` can stay unset: the service then runs on the API's default, `assemblyai-tts-1-1`.
+- Always name a `voice`: the service's own default can change between releases.
+- To change voice or language mid-call, queue a `TTSUpdateSettingsFrame(delta=AssemblyAITTSService.Settings(...))`. The service reconnects with the new settings.
+- For the EU data zone, set `url="wss://tts.eu.assemblyai.com/v1/ws"`.
+
 ### Pipecat Pitfalls
 
+- **TTS languages (`pipecat-ai` 1.18.0 and earlier):** `Language` values and codes are converted to the names the API needs only for English, Spanish, German, French, Italian and Portuguese. For the other 19 languages, pass the full English name as a string, such as `"japanese"`.
+- **TTS spacing (`pipecat-ai` 1.18.0 and earlier):** in Japanese, Chinese and Cantonese, transcripts and the saved LLM context get a space between characters (`こ ん に ち は`). Before showing a transcript, remove spaces that sit between two Han, hiragana or katakana characters, and keep the rest. Korean isn't affected.
 - `prompt` and `keyterms_prompt` **can** be combined on U3 Pro models (`universal-3-6-pro`/`universal-3-5-pro`); older Pipecat releases rejected the combination client-side. On Universal Streaming models only `keyterms_prompt` applies.
 - The agent's replies are fed back as `agent_context` **automatically** by Pipecat's context aggregator. Set `agent_context` in `Settings` only to seed the opening line, and call `update_agent_context()` only in custom pipelines. `previous_context_n_turns=0` disables the automatic feed. The plugin clips `agent_context` to ~1500 characters.
 
