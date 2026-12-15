@@ -305,7 +305,7 @@ For LiveKit or Pipecat voice agents, start from the reference agents in `referen
 
 ---
 
-## Python SDK Reference (`assemblyai>=1.8.2`)
+## Python SDK Reference (1.8.2+)
 
 Requests go to `aai.settings.tts_base_url` (`https://tts.us.assemblyai.com` by default; set `https://tts.eu.assemblyai.com` for the EU zone). The key comes from `aai.settings.api_key`, or pass it per client: `aai.TextToSpeech(api_key=...)`, `aai.TTSSession(config, api_key=...)`.
 
@@ -430,7 +430,7 @@ asyncio.run(main())
 
 ---
 
-## JavaScript / Node.js SDK Reference (`assemblyai@^4.42.0`)
+## JavaScript / Node.js SDK Reference (4.42.0+)
 
 ```typescript
 import { AssemblyAI } from "assemblyai";

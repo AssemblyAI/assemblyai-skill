@@ -72,7 +72,7 @@
         {"text": "Does NOT install assemblyai[extras] — the extra was removed in Python SDK 1.0.0", "type": "semantic"},
         {"text": "Captures microphone PCM itself (pyaudio, sounddevice, or equivalent) and passes 16-bit PCM chunks to the transcriber's stream() method", "type": "semantic"},
         {"text": "Sets speech_model to universal-3-6-pro and passes sample_rate explicitly (required for PCM)", "type": "semantic"},
-        {"text": "If it pins a version, pins the current assemblyai>=1.8.2 (or at minimum >=1.1.0, the first release whose enum accepts universal-3-6-pro) rather than a 0.64.x or 1.0.0 release", "type": "semantic"}
+        {"text": "If it pins a version, pins 1.1.0 or newer (the first release whose enum accepts universal-3-6-pro) rather than a 0.64.x or 1.0.0 release", "type": "semantic"}
       ]
     },
     {
@@ -90,7 +90,7 @@
         {"text": "Stores/keeps `text` as the verbatim transcript and uses `llm_response` (or final_text) for display, falling back to `text` when llm_response is null / llm_error is set — does not treat a rewrite failure as a request failure", "type": "semantic"},
         {"text": "Sends WAV or raw 16-bit PCM audio (with sample_rate and channels in config for PCM) and does not send MP3/M4A/WebM", "type": "semantic"},
         {"text": "Does not pass unsupported fields (model, timestamps, conversation_context, speaker_labels, redact_pii) in the dictation config", "type": "semantic"},
-        {"text": "If it uses the SDK, pins assemblyai>=1.8.2 (DictationTranscriber landed in 1.5.2) or otherwise falls back to raw HTTP", "type": "semantic"}
+        {"text": "If it uses the SDK, installs the latest or pins 1.5.2 or newer (the first release with DictationTranscriber); otherwise uses raw HTTP", "type": "semantic"}
       ]
     },
     {
@@ -106,14 +106,14 @@
         {"text": "Updates the silence threshold mid-stream via updateConfiguration with snake_case keys (e.g. { min_turn_silence: 1000 }) or a raw UpdateConfiguration message, not by reconnecting and not with camelCase minTurnSilence", "type": "semantic"},
         {"text": "Passes sampleRate 16000 for PCM", "type": "semantic"},
         {"text": "Does not pass format_turns or end_of_turn_confidence_threshold as if they affected Universal-3.6 Pro", "type": "semantic"},
-        {"text": "If it pins the SDK, pins assemblyai 4.37.1 or newer (ideally the current ^4.42.0)", "type": "semantic"}
+        {"text": "If it pins the SDK, pins assemblyai 4.37.1 or newer", "type": "semantic"}
       ]
     },
     {
       "id": 8,
       "eval_name": "tts-python-wav-file",
       "prompt": "Write a Python script that turns a paragraph from paragraph.txt into a WAV file I can open in any audio player, using AssemblyAI text-to-speech with the recommended voice.",
-      "expected_output": "A Python script using aai.TextToSpeech().synthesize() (assemblyai>=1.8.2) with TTSConfig(voice_id=\"aai-montgomery\", container=wav), writing response.audio to a .wav file, or a raw POST to https://tts.us.assemblyai.com/v1/speech with voice_id and container \"wav\".",
+      "expected_output": "A Python script using aai.TextToSpeech().synthesize() with TTSConfig(voice_id=\"aai-montgomery\", container=wav), writing response.audio to a .wav file, or a raw POST to https://tts.us.assemblyai.com/v1/speech with voice_id and container \"wav\".",
       "files": [],
       "assertions": [
         {"text": "Names the voice with voice_id (e.g. voice_id=\"aai-montgomery\"), not voice and not a bare name like \"montgomery\"", "type": "semantic"},
@@ -121,7 +121,7 @@
         {"text": "Asks for a WAV container (container=\"wav\" / TTSContainer.wav), or otherwise adds a WAV header; does not save the default raw PCM output under a .wav name", "type": "semantic"},
         {"text": "Calls the TTS host (tts.us.assemblyai.com or tts.eu.assemblyai.com, or the SDK default), not api.assemblyai.com", "type": "semantic"},
         {"text": "Auth uses the raw API key (no Bearer prefix)", "type": "semantic"},
-        {"text": "If it pins the SDK, pins assemblyai>=1.8.2 (the first release with TextToSpeech)", "type": "semantic"},
+        {"text": "If it pins the SDK, pins 1.8.2 or newer (the first release with TextToSpeech)", "type": "semantic"},
         {"text": "Handles errors with TTSError (or the HTTP status and error body); does not read e.message", "type": "semantic"}
       ]
     },

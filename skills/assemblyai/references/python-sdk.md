@@ -3,17 +3,19 @@
 ## Installation
 
 ```bash
-pip install "assemblyai>=1.8.2"
+pip install -U assemblyai
 ```
 
-**1.8.2 is the latest release (Oct 23, 2026).** Install it, or `pip install -U assemblyai` for whatever is newest if you are reading this later. The matched JS/TS version is `assemblyai@^4.42.0` (Oct 26, 2026), the first with `client.tts`.
+**Use the latest release** (1.11.1 as of Dec 15, 2026) rather than pinning an older one.
 
 Anything below **1.8.2** has no `TextToSpeech` or `TTSSession`, and anything below **1.5.2** has no `DictationTranscriber` — check `pip show assemblyai` before writing code against them in an existing project.
 
-What 1.1.0 → 1.8.2 added, newest first:
+Notable additions since 1.1.0, newest first:
 
 | Version | Change |
 |---------|--------|
+| 1.10.15 | `assemblyai-tts-1-1` and its 25 languages documented in `TTSConfig` (any release with TTS can use the model) |
+| 1.10.13 | Typed Speech Understanding `action_items` request and response |
 | 1.8.2 | **Text-to-Speech (TTS) API** (§13): `TextToSpeech`, `AsyncTextToSpeech`, `TTSSession`, `AsyncTTSSession`, `TTSConfig`, `TTSContainer`, `TTSEncoding`, `TTSError`, `settings.tts_base_url` |
 | 1.6.5 | Typed Speech Understanding `summarization` in `TranscriptionConfig` (`SummarizationRequest`, `SummarizationResponse`) |
 | 1.6.4 | Dictation `rewrite_mode` (`"fast"` / `"smart"`) in `DictationConfig` |
@@ -313,7 +315,7 @@ for chapter in summary.summary or []:
     print(chapter.headline, chapter.bullets or chapter.text)
 ```
 
-**`action_items` is still not typed** (as of 1.8.2): the SDK silently drops it from the request, so a request with nothing else is rejected with `speech_understanding.request is empty`, and `Transcript` doesn't expose its result. For action items, send the request over REST:
+**`action_items` is typed from 1.10.13.** Before that, the SDK silently drops it from the request, so a request with nothing else is rejected with `speech_understanding.request is empty`, and `Transcript` doesn't expose its result. Upgrade, or send the request over REST:
 
 ```python
 import time
@@ -460,7 +462,7 @@ transcriber.set_params(RealTimeSessionParameters(agent_context="What's your call
 
 `RealTimeSessionParameters` covers `min_turn_silence`, `max_turn_silence`, `vad_threshold`, `keyterms_prompt`, `prompt`, `agent_context`, `interruption_delay`, `language_codes`, `filter_profanity`, `session_heartbeat` (plus `end_of_turn_confidence_threshold` / `format_turns` for Universal Streaming). `filter_profanity` is also in the model, but set it at connect time. It has **no `mode` field**, and unknown fields are silently dropped, so to switch `mode` mid-stream you need the raw WebSocket `UpdateConfiguration` message.
 
-**SDK gaps to know about (still present in 1.8.2):**
+**SDK gaps to know about (checked on 1.8.2):**
 - `previous_context_n_turns` isn't a `RealTimeParameters` field and gets dropped silently. Leave it at the server default or use the raw WebSocket.
 - `TurnEvent` has no `utterance` or `speaker_confidence`, and `Word` has no `speaker_confidence`. Pydantic drops those fields on parse.
 - `BeginEvent.configuration` is typed with `model`, `mode`, and `api_version` only. Check `event.configuration.model` to confirm which model you got.
@@ -554,7 +556,7 @@ Accepts a local file path, raw bytes, or a stream — **not a URL**. There is al
 
 `DictationTranscriber` (`assemblyai.dictation.v1`, also `aai.DictationTranscriber`) wraps the **Dictation API** (`dictation.assemblyai.com`) — a separate service from Sync STT that returns the verbatim transcript **and** an LLM-cleaned, send-ready rewrite in one call. Cleanup runs by default; `llm_instruction` asks for a different shape.
 
-**Version gate:** added in **1.5.2** (Sept 11, 2026); install the current **1.8.2**. Anything older (e.g. 1.3.0) has no `DictationTranscriber` — check `pip show assemblyai` in an existing project and fall back to the raw HTTP example in `references/dictation.md` if it can't upgrade yet.
+**Version gate:** added in **1.5.2** (Sept 11, 2026); install the latest. Anything older (e.g. 1.3.0) has no `DictationTranscriber` — check `pip show assemblyai` in an existing project and fall back to the raw HTTP example in `references/dictation.md` if it can't upgrade yet.
 
 ```python
 import assemblyai as aai

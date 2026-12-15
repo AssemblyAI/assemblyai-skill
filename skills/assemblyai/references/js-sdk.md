@@ -1,10 +1,10 @@
 # AssemblyAI JavaScript/TypeScript SDK Reference
 
 ```bash
-npm i assemblyai@^4.42.0
+npm i assemblyai@latest
 ```
 
-**4.42.0 is the latest release (Oct 26, 2026).** Install it, or `npm i assemblyai@latest` for whatever is newest if you are reading this later. Requires Node `>=18`. The matched Python version is `assemblyai>=1.8.2` (Oct 23, 2026).
+**Use the latest release** (4.44.1 as of Dec 15, 2026) rather than pinning an older one. Requires Node `>=18`.
 
 Anything below **4.42.0** has no `client.tts`, below **4.40.0** no `client.dictation`, and below **4.38.0** no `client.llmGateway` — check `npm ls assemblyai` before writing code against them in an existing project, and fall back to raw `fetch` (see `references/dictation.md`) if the project can't upgrade yet.
 
@@ -16,6 +16,7 @@ Recent additions worth knowing about, newest first:
 
 | Version | Change |
 |---------|--------|
+| 4.43.7 | `assemblyai-tts-1-1` and its 19 new languages added to the TTS types (any release with `client.tts` can use the model) |
 | 4.42.0 | **`client.tts`** for the Text-to-Speech API (§12): `synthesize()`, `stream()`, `session()`, `createTemporaryToken()`, `ttsBaseUrl` option, `TextToSpeechError` |
 | 4.41.7 | Typed Speech Understanding `summarization` request and response in the transcript config |
 | 4.41.6 | Dictation `rewrite_mode` (`"fast"` / `"smart"`) in the dictation config |
@@ -390,7 +391,7 @@ The first argument accepts a local file path, raw audio bytes, a Blob, or a read
 
 `client.dictation` is a `DictationTranscriber` wrapping the **Dictation API** (`dictation.assemblyai.com`) — a separate service from `client.sync` that returns the verbatim transcript **and** an LLM-cleaned, send-ready rewrite in one call. Cleanup runs by default; `llm_instruction` asks for a different shape.
 
-**Version gate:** added in **4.40.0** (Sept 11, 2026); install the current **4.42.0**. Anything older (e.g. 4.37.x) has no `client.dictation` — check `npm ls assemblyai` in an existing project and fall back to the raw `fetch` example in `references/dictation.md` if it can't upgrade yet.
+**Version gate:** added in **4.40.0** (Sept 11, 2026); install the latest. Anything older (e.g. 4.37.x) has no `client.dictation` — check `npm ls assemblyai` in an existing project and fall back to the raw `fetch` example in `references/dictation.md` if it can't upgrade yet.
 
 ```typescript
 import { AssemblyAI } from "assemblyai";
