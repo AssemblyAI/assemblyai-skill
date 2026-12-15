@@ -98,7 +98,7 @@ On `POST /v2/transcript`, `speech_models` is a priority list with fallback — t
 
 For realtime/streaming STT, use `speech_model: "universal-3-6-pro"` by default. The raw API parameter is optional and defaults to `universal-3-6-pro`, but **set it explicitly**: the Pipecat service (`pipecat-ai` 1.12) and the Node LiveKit plugin (`@livekit/agents-plugin-assemblyai` 1.9) still default to `universal-3-5-pro` (the Python LiveKit plugin defaults to `universal-3-6-pro` from 1.8.4), and a misspelled or unknown query param is silently ignored rather than rejected. Confirm the model you actually got from `Begin.configuration.model`. The streaming spec `speech_model` enum lists `universal-3-6-pro`, `universal-3-5-pro`, `universal-streaming-english`, and `universal-streaming-multilingual`. The `mode` connection param (Universal-3.6/3.5 Pro) trades accuracy against latency: `min_latency`, `balanced` (default), `max_accuracy`.
 
-**Pricing (streaming, per session hour):** Universal-3.6 Pro $0.45/hr with keyterms **included**. Add-ons: prompting $0.05/hr, speaker diarization $0.12/hr, Medical Mode $0.15/hr, Voice Focus $0.10/hr, PII redaction $0.12/hr. On Universal-Streaming, keyterms cost $0.04/hr and prompting/Voice Focus aren't supported.
+**Pricing:** don't quote prices from memory. Read the current rates for every product at https://www.assemblyai.com/pricing.md. On Universal-3.6 Pro streaming, keyterms are included, while prompting, speaker diarization, Medical Mode, Voice Focus and PII redaction are paid add-ons. On Universal-Streaming, keyterms are a paid add-on, and prompting and Voice Focus aren't supported.
 
 ### Medical Mode (Add-On)
 
@@ -133,7 +133,7 @@ For realtime/streaming STT, use `speech_model: "universal-3-6-pro"` by default. 
 
 ## Sync STT API (short-form audio, ≤120s)
 
-A separate synchronous endpoint for short clips — send audio in one HTTP request, get the transcript back in the response. **No polling, no transcript ID, no `upload` step.** Fully launched (GA) July 14, 2026 at $0.45/hr. Ideal for voice-message transcription, short call recordings, or voice-agent pipelines that do their own turn detection and submit completed utterances.
+A separate synchronous endpoint for short clips — send audio in one HTTP request, get the transcript back in the response. **No polling, no transcript ID, no `upload` step.** Fully launched (GA) July 14, 2026. Ideal for voice-message transcription, short call recordings, or voice-agent pipelines that do their own turn detection and submit completed utterances.
 
 - **Endpoint:** `POST https://sync.assemblyai.com/v1/transcribe` (routes are versioned as of July 2026 — the unprefixed `/transcribe` still works for legacy clients, but new code should use `/v1/`). Global host routes to nearest region; use `sync.us.assemblyai.com` / `sync.eu.assemblyai.com` for data residency
 - **Required header:** `X-AAI-Model: universal-3-5-pro` (the only sync model in the SDKs; `u3-sync-pro` is a legacy accepted value)
