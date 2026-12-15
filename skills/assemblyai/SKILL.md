@@ -131,6 +131,17 @@ For realtime/streaming STT, use `speech_model: "universal-3-6-pro"` by default. 
 - Specify language via `language_code` (preferred) or by naming it in the prompt (e.g. "Spanish customer support call…").
 - Streaming: update both mid-session via `UpdateConfiguration`; a new keyterms array replaces the prior set, `[]` clears it.
 
+## Text-to-Speech Models
+
+**Use `assemblyai-tts-1-1`.** It launched Dec 9, 2026, is the default in every language, and speaks 25 languages. `assemblyai-tts-1` is the legacy model: six languages (English, Spanish, German, French, Italian, Portuguese), used only when you name it.
+
+- **Model:** leave `model_id` out, or set it to `assemblyai-tts-1-1`. In LiveKit, always set `model`, because plugin 1.9.1 and earlier send the legacy model.
+- **Voice:** name it with `voice_id`. `aai-montgomery` is the recommended English voice. For another language, use a voice recorded in it.
+- **Language:** set `language` to the full English name of the text's language (`japanese`, not `ja`). The API doesn't detect it.
+- **Which interface:** WebSocket `/v1/ws` for voice agents and text streamed from an LLM, `POST /v1/speech` for a complete text.
+
+See `references/text-to-speech.md` for voices, languages, cloned voices and SDK code.
+
 ## Sync STT API (short-form audio, ≤120s)
 
 A separate synchronous endpoint for short clips — send audio in one HTTP request, get the transcript back in the response. **No polling, no transcript ID, no `upload` step.** Fully launched (GA) July 14, 2026. Ideal for voice-message transcription, short call recordings, or voice-agent pipelines that do their own turn detection and submit completed utterances.
@@ -305,6 +316,7 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 | Speech Understanding without the `request` wrapper | Features nest under `speech_understanding.request.<feature>` — `speech_understanding.translation` (no `.request`) is invalid. Results come back under `speech_understanding.response.<feature>` |
 | Custom Formatting params as booleans | `date`/`phone_number`/`email` are **format-pattern strings** (e.g. `"mm/dd/yyyy"`), not `true`/`false`. Only `format_utterances` is a boolean |
 | TTS `voice: "aai-montgomery"` | Rejected with validation error — name the voice with `voice_id` (e.g. `voice_id="aai-montgomery"` or `TTSConfig(voice_id=...)`) |
+| `model_id: "assemblyai-tts-1"` in new TTS code | Legacy model with six languages. Leave `model_id` out or use `assemblyai-tts-1-1` |
 | Calling `https://api.assemblyai.com` for TTS | 404 — TTS runs on dedicated endpoints: `https://tts.us.assemblyai.com` and `https://tts.eu.assemblyai.com` |
 | Setting `container="wav"` with `encoding="mp3"` | Rejected with validation error — WAV container only applies to PCM and G.711 codecs |
 | Omitting `session.flush()` in TTS WebSocket | Short text isn't spoken until the session ends (`Terminate` flushes it), so the reply arrives late — call `session.flush()` as soon as each reply's text is complete |
