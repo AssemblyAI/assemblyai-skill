@@ -292,11 +292,12 @@ The US and EU hosts count separately. Keep one socket open for many requests rat
 curl https://tts.us.assemblyai.com/v1/openai/audio/speech \
   -H "Authorization: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model": "assemblyai-tts-en", "voice": "aai-montgomery", "input": "Hello from AssemblyAI.", "response_format": "wav"}' \
+  -d '{"model": "assemblyai-tts-1-1", "voice": "aai-montgomery", "input": "Hello from AssemblyAI.", "response_format": "wav"}' \
   --output hello.wav
 ```
 
-- `model`: `assemblyai-tts-<code>` (`en`, `es`, `de`, `it`, `pt`, `fr`) picks the language's default model and the language.
+- `model` (required): `assemblyai-tts-1-1`, or `assemblyai-tts-1` for the legacy model. It sets no language. OpenAI's own names, such as `tts-1`, are refused with `model_not_found`.
+- `language`: an AssemblyAI extension in the request body, as a name (`spanish`) or code (`es`). In the OpenAI Python SDK, pass `extra_body={"language": "es"}`. Left out, it is the language of the voice you named, else English.
 - `voice`: an AssemblyAI slug (`aai-montgomery`), a voice ID, or an OpenAI voice name (`alloy`, `nova`, `shimmer`, …), which stands for the language's default voice.
 - `response_format`: `mp3` (default), `pcm`, `wav`, `mulaw` or `alaw`. `speed` must be `1`.
 
