@@ -241,12 +241,13 @@ See `references/llm-gateway.md` for models, tool calling, structured outputs, an
 | Close codes without an Error frame | `1000`/`1006` close the socket **without** an `Error` message, so `on_error` never fires — handle cleanup in `on_close`. `1009` means a single WebSocket message exceeded the server's **128 KB** read limit |
 | Data residency | The default `streaming.assemblyai.com` edge-routes to the nearest US **or** EU region. For residency guarantees, connect to `streaming.us.assemblyai.com` or `streaming.eu.assemblyai.com` explicitly (the EU zone now spans six AWS EU regions, not just Stockholm) |
 
-### LiveKit / Pipecat (streaming STT inside a voice-agent framework)
+### LiveKit / Pipecat (STT and TTS inside a voice-agent framework)
 
 | Gotcha | Details |
 |--------|---------|
 | LiveKit model and version | `assemblyai.STT(model="universal-3-6-pro", ...)`: the param is `model`, not `speech_model`. Needs `livekit-agents`/`livekit-plugins-assemblyai` **1.8.0+**; the Python plugin defaults to `universal-3-6-pro` from **1.8.4**. LiveKit Inference (`stt="assemblyai/universal-3-6-pro"`) needs **1.8.3+** |
 | LiveKit turn silence | Unless you set `mode`, the plugin sends `min_turn_silence=100` and, when you leave `max_turn_silence` unset, sends `max_turn_silence` equal to `min_turn_silence` (so 100ms/100ms). In STT turn-detection mode pass `mode="balanced"` or set both silences explicitly. Use `turn_handling=TurnHandlingOptions(turn_detection="stt", endpointing={"min_delay": 0})` and match Silero `activation_threshold` to AssemblyAI `vad_threshold` (0.3) |
+| LiveKit TTS plugin defaults to TTS 1 | `livekit-plugins-assemblyai` **1.9.1 and earlier** send `assemblyai-tts-1` unless `model` is set. Always pass `assemblyai.TTS(model="assemblyai-tts-1-1", voice="aai-montgomery")`. Needs plugin **1.8.9+** |
 | Pipecat model and version | `AssemblyAISTTService(settings=AssemblyAISTTService.Settings(model="universal-3-6-pro", ...))`. Needs `pipecat-ai` **1.9.0+**, and the service still defaults to `universal-3-5-pro`. `connection_params=AssemblyAIConnectionParams(...)` is **deprecated** and can't carry `mode`, `voice_focus`, `language_codes`, or `agent_context` |
 | Pipecat turn control | `vad_force_turn_endpoint=True` (default) lets Pipecat's VAD end turns and forces `max_turn_silence` equal to `min_turn_silence`. `False` hands turn detection to AssemblyAI; then set `mode` or the silences. `prompt` and `keyterms_prompt` can be combined on U3 Pro models |
 
