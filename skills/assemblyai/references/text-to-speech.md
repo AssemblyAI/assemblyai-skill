@@ -85,6 +85,17 @@ curl "https://token.assemblyai.com/v1/token?product=tts&expires_in_seconds=60" \
 
 Write model names in lowercase. Both models run on both data zones and take the same parameters. The model that spoke is in the `X-TTS-Model` response header, or `Begin.configuration.model` on a WebSocket session.
 
+**Voices and models:** catalog voices recorded in one of the first six languages speak on both models. Voices recorded in one of the other 19 speak **only on `assemblyai-tts-1-1`**. Naming `assemblyai-tts-1` with a language or voice it doesn't support is refused:
+
+| With `model_id` set to `assemblyai-tts-1` | Refused with |
+|-------------------------------------------|--------------|
+| `language` is one of the other 19 | `model_not_found` |
+| A voice recorded in one of the other 19, with `language` set to one of the six | `voice_not_paired` |
+| The same voice, with `language` left out | `model_not_found` |
+| The default voice of one of the other 19, with `language` left out or set to one of the six | `invalid_request` |
+
+The fix is the same each time: leave `model_id` out. A cloned voice is also refused with `voice_not_paired` on a model it isn't ready on.
+
 ---
 
 ## Voices
@@ -239,7 +250,7 @@ The socket opens before the server checks the credential and parameters: a faile
 - `3010`: input sent too fast.
 - `3011`: audio not read fast enough.
 - `3012`: voice not found, expired or blocked.
-- `3014`: cloned voice not paired with the model, or `model_id` names a retired model (`model_retired`).
+- `3014`: voice not paired with the model (`voice_not_paired`), or `model_id` names a retired model (`model_retired`).
 
 Every close the server initiates is preceded by an `Error` frame: branch on its `error_type` and `retryable`. Closes from the WebSocket layer carry none: `1009` (message over 1 MiB), the keepalive `1011`, `1002` (protocol error), `1006` (connection dropped) and `1007` (text not UTF-8). Retry `1011`, `1012`, `3005` and `3009` with exponential backoff, waiting at least `retry_after_seconds` when set.
 
@@ -507,6 +518,8 @@ A streamed response cut after its first audio raises `TTSError` with `status_cod
 |---------|--------------|-----|
 | Using `voice: "aai-montgomery"` | `422 invalid_parameter` (HTTP), close `3006` (WebSocket), validation error in `TTSConfig` | Use `voice_id="aai-montgomery"` (or `TTSConfig(voice_id=...)`) |
 | Using a bare voice name (`montgomery`) as `voice_id` | `voice_not_found` | Use the library slug, `aai-montgomery` |
+| `assemblyai-tts-1` with one of the 19 newer languages, or a voice recorded in one | `model_not_found`, `voice_not_paired` or `invalid_request` | Leave `model_id` out to run on `assemblyai-tts-1-1` |
+| A language code (`ja`) in `language` | Refused | Use the full English name, `japanese` |
 | Calling `https://api.assemblyai.com` for TTS | `404 Not Found` | Use the dedicated TTS host: `https://tts.us.assemblyai.com` |
 | Using a cloned voice on the other zone's host | `voice_not_found` | Call the host of the zone the voice was created in |
 | Setting `container="wav"` with `encoding="mp3"` | Rejected with validation error | WAV container is only supported for PCM and G.711 codecs |
