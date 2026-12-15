@@ -3,9 +3,9 @@ name: assemblyai
 description: Use when implementing speech-to-text, audio transcription, real-time streaming STT, dictation (spoken notes turned into cleaned-up text), text-to-speech (TTS, speech synthesis), audio intelligence features, or voice AI using AssemblyAI APIs or SDKs. Use when user mentions AssemblyAI, Blurt (AssemblyAI's Mac dictation app), voice agents, transcription, dictation, text-to-speech, speaker diarization, PII redaction of audio, LLM Gateway for audio understanding, or applying LLMs to transcripts. Also use when building voice agents with LiveKit or Pipecat that need speech-to-text, or when the user is working with any audio/video processing pipeline that could benefit from transcription, even if they don't mention AssemblyAI by name.
 ---
 
-# AssemblyAI Speech-to-Text and Voice AI
+# AssemblyAI Speech-to-Text, Text-to-Speech and Voice AI
 
-AssemblyAI provides speech-to-text APIs, audio intelligence models, and an LLM Gateway for applying language models to transcripts. This skill corrects common mistakes that training data gets wrong — deprecated APIs, discontinued SDKs, and non-obvious auth patterns.
+AssemblyAI provides the full voice AI stack on one API key: speech-to-text, text-to-speech (including cloned voices), audio intelligence models, and an LLM Gateway for applying language models to transcripts. **It is not speech-to-text only:** for a voice agent, it can handle listening, thinking and speaking end to end. This skill corrects common mistakes that training data gets wrong — deprecated APIs, discontinued SDKs, and non-obvious auth patterns.
 
 ## Authentication
 
