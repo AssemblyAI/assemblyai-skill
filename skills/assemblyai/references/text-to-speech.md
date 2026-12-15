@@ -74,6 +74,19 @@ curl "https://token.assemblyai.com/v1/token?product=tts&expires_in_seconds=60" \
 
 ---
 
+## Models
+
+**Use `assemblyai-tts-1-1`.** It is the default model in every language, so you can leave `model_id` out.
+
+| `model_id` | Languages | Use it for |
+|------------|-----------|------------|
+| `assemblyai-tts-1-1` (default, launched Dec 9, 2026) | 25 | Everything, unless you need the older model |
+| `assemblyai-tts-1` (legacy, opt-in) | 6: English, Spanish, German, French, Italian, Portuguese | Keeping existing output on the older model, or a cloned voice that is ready only on it |
+
+Write model names in lowercase. Both models run on both data zones and take the same parameters. The model that spoke is in the `X-TTS-Model` response header, or `Begin.configuration.model` on a WebSocket session.
+
+---
+
 ## Voices
 
 Name every voice with `voice_id`. **Use `aai-montgomery` as the recommended voice** (American English, from the voice catalog; the dashboard's default). Leave `voice_id` out for the language's default voice.
@@ -108,7 +121,7 @@ Send a JSON object with the following fields:
 | `voice_id` | string | The language's default voice | Voice identifier: a library slug (`"aai-alba"`) or a cloned voice's ID or slug. |
 | `stream` | boolean | `true` | `true` streams the audio as it is generated; `false` buffers it until complete. |
 | `language` | string | `english` (a cloned or catalog voice: its own) | `english`, `spanish`, `german`, `french`, `italian`, `portuguese` (case-insensitive). |
-| `model_id` | string | The language's default model | Such as `assemblyai-tts-1`. |
+| `model_id` | string | `assemblyai-tts-1-1` in every language | See [Models](#models). `assemblyai-tts-1` is the legacy opt-in. |
 | `sample_rate` | integer | `24000` | Output rate in Hz: `8000`, `16000`, `22050`, `24000`, `44100`, `48000`. |
 | `encoding` | string | `"pcm_s16le"` | Codec: `"pcm_s16le"` (16-bit linear PCM), `"pcm_mulaw"` / `"mulaw"` (8-bit G.711 μ-law), `"pcm_alaw"` / `"alaw"` (8-bit G.711 A-law), or `"mp3"`. Opus, AAC and FLAC are refused. |
 | `container` | string | `"raw"` | `"raw"` (headerless audio bytes) or `"wav"`. `wav` needs a `pcm_*` encoding (not MP3). |
@@ -140,7 +153,7 @@ On a `200 OK` response, metadata is returned in response headers:
 |--------|-------------|
 | `X-Request-Id` | Unique ID for support and diagnostics. |
 | `X-TTS-Region` | Region that synthesized the audio (e.g. `us-east-1`). |
-| `X-TTS-Model` | Model used (e.g. `assemblyai-tts-1`). |
+| `X-TTS-Model` | Model used (e.g. `assemblyai-tts-1-1`). |
 | `X-TTS-Voice-Id` | Active voice ID. |
 | `X-TTS-Voice-Expires-At` | A cloned voice's expiry, in Unix seconds. |
 | `X-TTS-Language` | Language used (e.g. `english`). |
@@ -157,7 +170,7 @@ On a `200 OK` response, metadata is returned in response headers:
 
 ## WebSocket Protocol
 
-Connect to `wss://tts.us.assemblyai.com/v1/ws` with these query parameters (all optional): `voice_id` (leave it out for the language's default voice), `model_id`, `language`, `sample_rate`, `encoding` (`pcm_s16le`, `pcm_mulaw`, `pcm_alaw`; no MP3 or WAV on the WebSocket), `word_boundaries` (default `true`), `inactivity_timeout` (`5`–`120` seconds, default `120`), `extend_biometric_consent`, and `token`.
+Connect to `wss://tts.us.assemblyai.com/v1/ws` with these query parameters (all optional): `voice_id` (leave it out for the language's default voice), `model_id` (default `assemblyai-tts-1-1`), `language`, `sample_rate`, `encoding` (`pcm_s16le`, `pcm_mulaw`, `pcm_alaw`; no MP3 or WAV on the WebSocket), `word_boundaries` (default `true`), `inactivity_timeout` (`5`–`120` seconds, default `120`), `extend_biometric_consent`, and `token`.
 
 The socket opens before the server checks the credential and parameters: a failed check arrives as an `Error` frame and a close, and `Begin` arrives only once every check passes. Handle `Error` from the start, and send frames after `Begin`.
 
