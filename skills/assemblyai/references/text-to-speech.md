@@ -102,13 +102,26 @@ The fix is the same each time: leave `model_id` out. A cloned voice is also refu
 
 Name every voice with `voice_id`. **Use `aai-montgomery` as the recommended voice** (American English, from the voice catalog; the dashboard's default). Leave `voice_id` out for the language's default voice.
 
-### Built-in Voices
+### Voices to Start With
 
-Eleven AssemblyAI voices are built into the model: `aai-jane`, `aai-alba`, `aai-anna`, `aai-charles`, `aai-eve`, `aai-george`, `aai-jean`, `aai-mary`, `aai-michael`, `aai-paul` and `aai-vera`. They speak English by default, and any other language of the model when you set `language`.
+In the order the catalog recommends them:
+
+- **American English:** `aai-montgomery`, `aai-selena`, `aai-charlotte`, `aai-arno`
+- **British English:** `aai-hoyt`, `aai-nancy`
+- **Irish English:** `aai-brayden`
+- **Spanish:** `aai-antonioluis`, `aai-joseadrian`, `aai-malvina`
+- **German:** `aai-gunther`, `aai-horstpeter`
+- **French:** `aai-leonce`
+
+For any other language, start with its default voice in [Languages](#languages).
 
 ### Voice Catalog
 
-Beyond the built-ins, the voice catalog has library voices named by the same `aai-` slug pattern, such as `aai-montgomery` and `aai-sara` (American English), `aai-lola` (British English), `aai-giovanni` (Italian), `aai-rafael` (Spanish) and `aai-estelle` (French). Browse them, with descriptions and samples, in the dashboard's Voice Library, or list them with `GET https://tts.us.assemblyai.com/v1/voices?scope=public` (same `Authorization` header). Without `scope`, the listing returns only your own cloned voices (`scope=owned`). The public catalog has thousands of voices, so the response is paginated: `{voices, has_more, next_cursor, total_count}`; pass `cursor=<next_cursor>` while `has_more` is true. Each entry has `slug`, `name`, `language`, `description` and `tags`. A catalog voice speaks its own language unless `language` is set. Do not guess slugs: an unknown one is refused with `voice_not_found`.
+The voice catalog has thousands of library voices across the 25 languages, named by the same `aai-` slug pattern, such as `aai-montgomery` and `aai-sara` (American English), `aai-lola` (British English), `aai-giovanni` (Italian), `aai-rafael` (Spanish) and `aai-estelle` (French). Browse them, with descriptions and samples, in the dashboard's Voice Library, or list them with `GET https://tts.us.assemblyai.com/v1/voices?scope=public` (same `Authorization` header). Without `scope`, the listing returns only your own cloned voices (`scope=owned`). The response is paginated: `{voices, has_more, next_cursor, total_count}`; pass `cursor=<next_cursor>` while `has_more` is true. Each entry has `slug`, `name`, `language`, `description` and `tags`. A catalog voice speaks its own language unless `language` is set. Do not guess slugs: an unknown one is refused with `voice_not_found`.
+
+### Built-in Voices
+
+Eleven AssemblyAI voices are built into the model: `aai-jane`, `aai-alba`, `aai-anna`, `aai-charles`, `aai-eve`, `aai-george`, `aai-jean`, `aai-mary`, `aai-michael`, `aai-paul` and `aai-vera`. They speak English by default, and any other language of the model when you set `language`.
 
 ### Cloned Voices
 
