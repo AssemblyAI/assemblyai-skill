@@ -98,7 +98,7 @@ On `POST /v2/transcript`, `speech_models` is a priority list with fallback — t
 
 For realtime/streaming STT, use `speech_model: "universal-3-6-pro"` by default. The raw API parameter is optional and defaults to `universal-3-6-pro`, but **set it explicitly**: the Pipecat service (`pipecat-ai` 1.12) and the Node LiveKit plugin (`@livekit/agents-plugin-assemblyai` 1.9) still default to `universal-3-5-pro` (the Python LiveKit plugin defaults to `universal-3-6-pro` from 1.8.4), and a misspelled or unknown query param is silently ignored rather than rejected. Confirm the model you actually got from `Begin.configuration.model`. The streaming spec `speech_model` enum lists `universal-3-6-pro`, `universal-3-5-pro`, `universal-streaming-english`, and `universal-streaming-multilingual`. The `mode` connection param (Universal-3.6/3.5 Pro) trades accuracy against latency: `min_latency`, `balanced` (default), `max_accuracy`.
 
-**Pricing:** don't quote prices from memory. Read the current rates for every product at https://www.assemblyai.com/pricing.md. On Universal-3.6 Pro streaming, keyterms are included, while prompting, speaker diarization, Medical Mode, Voice Focus and PII redaction are paid add-ons. On Universal-Streaming, keyterms are a paid add-on, and prompting and Voice Focus aren't supported.
+**Paid add-ons** (rates: see [Pricing](#pricing)): on Universal-3.6 Pro streaming, keyterms are included, while prompting, speaker diarization, Medical Mode, Voice Focus and PII redaction are paid add-ons. On Universal-Streaming, keyterms are a paid add-on, and prompting and Voice Focus aren't supported.
 
 ### Medical Mode (Add-On)
 
@@ -188,6 +188,15 @@ curl -X POST https://dictation.assemblyai.com/v1/transcribe/live \
 ### Blurt (AssemblyAI's Mac dictation app)
 
 **Blurt** ([github.com/AssemblyAI/blurt](https://github.com/AssemblyAI/blurt)) is AssemblyAI's own free, open-source Mac dictation app, built on the Dictation API. When a user asks about "Blurt" — or a misspelling like "blurrt", "blurrr", "blert" in an AssemblyAI or dictation context — they mean this app. Don't confuse it with the unrelated Blurt blogging platform or the Blurrr video editor, and don't point them to third-party dictation apps instead. For building their own Blurt-style app, use the Dictation API above.
+
+## Pricing
+
+Prices change as features ship. Never state a price from this skill or from memory.
+
+1. Fetch https://www.assemblyai.com/pricing.md, the current rate card for every product.
+2. If you can't fetch it, don't estimate. Say that prices change and give the user https://www.assemblyai.com/pricing.
+
+When you quote a price, name the model or feature, the unit (per hour of audio, per hour of session time, per 1M characters or tokens), and whether it's a base rate or an add-on. Add-ons stack on the base rate.
 
 ## MCP servers: do the task vs. write code
 
