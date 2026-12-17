@@ -31,7 +31,7 @@ Auth header: `Authorization: API_KEY` (no `Bearer` prefix).
 
 Translates the transcript into one or more target languages.
 
-- **Models:** Universal-3.5 Pro and Universal-2 only. **Regions:** US & EU. Supports 100+ language codes.
+- **Models:** AssemblyAI-STT-3.7 (the default) and Universal-2. **Regions:** US & EU. Supports 100+ language codes.
 
 ### Parameters (`speech_understanding.request.translation`)
 
@@ -186,7 +186,7 @@ The format params are **strings (format patterns), not booleans**:
 
 ## Summarization
 
-Generates a chaptered summary of the transcript — each chapter has timestamps, a `text` summary, and a `headline`. Replaces the deprecated top-level `summarization`/`auto_chapters` params. **Open beta.** Models: `universal-3-5-pro`, `universal-2`. Regions: US & EU.
+Generates a chaptered summary of the transcript — each chapter has timestamps, a `text` summary, and a `headline`. Replaces the deprecated top-level `summarization`/`auto_chapters` params (requests that still set those stay on the previous speech model). **Open beta.** Works with the default model; no `speech_models` needed. Regions: US & EU.
 
 ### Parameters (`speech_understanding.request.summarization`)
 
@@ -230,7 +230,7 @@ Generates a chaptered summary of the transcript — each chapter has timestamps,
 
 ## Action Items
 
-Extracts action items from the transcript, each with the source `quote` and a `timestamp`. **Open beta.** Models: `universal-3-5-pro`, `universal-2`. Regions: US & EU.
+Extracts action items from the transcript, each with the source `quote` and a `timestamp`. **Open beta.** Works with the default model; no `speech_models` needed. Regions: US & EU.
 
 ### Parameters (`speech_understanding.request.action_items`)
 

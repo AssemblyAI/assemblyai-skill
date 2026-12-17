@@ -123,21 +123,23 @@ except TranscriptError as error:
 
 Available on `Transcriber.transcribe`, `Transcriber.transcribe_async`, and `AsyncTranscriber.transcribe`; omit it to keep the unbounded behavior. Pick the transcript up later with `Transcript.get_by_id(transcript_id)`.
 
-### With TranscriptionConfig and speech_models fallback
+### Choosing the model
 
-Use `speech_models` to specify a preferred model with automatic fallback:
+Don't set `speech_models`. Leaving it out gives the newest model (AssemblyAI-STT-3.7), and an explicit list always overrides that default. `transcript.json_response["speech_model_used"]` reports which model ran.
+
+The one common reason to set it is language detection across all 99 languages. With `language_detection=True` and no list, AssemblyAI-STT-3.7 transcribes every file and never falls back for a language it doesn't support. Add Universal-2 as the fallback:
 
 ```python
 config = aai.TranscriptionConfig(
-    speech_models=["universal-3-5-pro", "universal-2"]
+    language_detection=True,
+    # 3.7 covers 32 languages; Universal-2 takes detected languages outside them.
+    speech_models=["assemblyai-stt-3-7", "universal-2"],
 )
 
 transcriber = aai.Transcriber(config=config)
 transcript = transcriber.transcribe("https://example.com/audio.mp3")
 print(transcript.text)
 ```
-
-If the first model in the list cannot process the audio, the next model is used as a fallback.
 
 ---
 
@@ -247,21 +249,9 @@ for entity in transcript.entities:
     print(f"{entity.text} ({entity.entity_type})")
 ```
 
-### Auto Chapters
+### Chapters
 
-Generates chapters with headlines, summaries, and gist for sections of audio.
-
-```python
-config = aai.TranscriptionConfig(auto_chapters=True)
-transcript = transcriber.transcribe("https://example.com/audio.mp3", config=config)
-
-for chapter in transcript.chapters:
-    print(f"{chapter.headline}")
-    print(f"  {chapter.summary}")
-    print(f"  Gist: {chapter.gist}")
-```
-
-> **Note:** `auto_chapters` and `summarization` are mutually exclusive. Do not enable both in the same config.
+The top-level `auto_chapters=True` param is **deprecated**, and a request that sets it stays on the previous speech model. Speech Understanding `summarization` (see Summarization below) returns the same thing: ordered topic sections, each with `start`, `end`, a `headline`, and a summary.
 
 ### IAB Categories (Topic Detection)
 
@@ -289,7 +279,7 @@ for result in transcript.content_safety.results:
 
 ### Summarization
 
-The top-level `summarization=True` param is **deprecated**. Use Speech Understanding summarization instead. Since 1.6.5 the SDK types it (`SummarizationRequest`, `SummarizationResponse`), so it goes through `TranscriptionConfig(speech_understanding=...)`:
+The top-level `summarization=True` param is **deprecated**, and a request that sets it stays on the previous speech model. Use Speech Understanding summarization instead. Since 1.6.5 the SDK types it (`SummarizationRequest`, `SummarizationResponse`), so it goes through `TranscriptionConfig(speech_understanding=...)`:
 
 ```python
 import assemblyai as aai
@@ -358,8 +348,6 @@ for item in response.get("action_items", {}).get("items", []):
 
 The SDK works for `speaker_identification`, `translation`, `custom_formatting` and `summarization` (typed request models in `aai.types`). For fully custom summaries, use the LLM Gateway (section 9).
 
-> **Note:** `summarization` and `auto_chapters` are mutually exclusive. Do not enable both in the same config.
-
 ### Auto Highlights (Key Phrases)
 
 ```python
@@ -384,6 +372,8 @@ print(transcript.json_response["language_code"])
 print(transcript.text)
 ```
 
+With no `speech_models`, AssemblyAI-STT-3.7 transcribes in its 32 languages and doesn't fall back for others. If the audio can be in any of Universal-2's 99 languages, add `speech_models=["assemblyai-stt-3-7", "universal-2"]` (see section 1).
+
 ### Specifying a language code directly
 
 ```python
@@ -394,13 +384,12 @@ print(transcript.text)
 
 ---
 
-## 7. Prompting with Universal-3.5 Pro
+## 7. Prompting
 
 `prompt` and `keyterms_prompt` are **complementary** — use either, or both together. `prompt` is a contextual *description* of the audio (domain → scenario → full detail), **not** formatting/behavioral instructions (those are ignored). `keyterms_prompt` is an explicit list of terms to boost (up to 1,000 for async). Start with neither and add only for vocabulary the model gets wrong.
 
 ```python
 config = aai.TranscriptionConfig(
-    speech_models=["universal-3-5-pro"],
     prompt="Cardiology consultation about chest pain symptoms.",
     keyterms_prompt=["Dr. Smith", "ECG", "hypertension"],
 )
@@ -409,7 +398,7 @@ transcript = aai.Transcriber().transcribe("https://example.com/audio.mp3", confi
 print(transcript.text)
 ```
 
-> **Note on disfluencies:** Enable `disfluencies=True` to keep "ums" and "uhs" in the transcript.
+> **Note on disfluencies:** AssemblyAI-STT-3.7 (the default) keeps "ums" and "uhs" by default. Set `disfluencies=False` to remove most of them.
 
 ---
 
@@ -417,7 +406,7 @@ print(transcript.text)
 
 Use `assemblyai.streaming.v3` for new realtime STT code. In 1.x the classes are named `RealTime*` — `RealTimeTranscriber`, `RealTimeTranscriberOptions`, `RealTimeParameters`, `RealTimeEvents`, `RealTimeError`. The former `Streaming*` names are still bound to the same objects (so `isinstance` checks and old imports keep working), but write the `RealTime*` names.
 
-Set `speech_model="universal-3-6-pro"` explicitly. The SDK sends no model when you omit it, so the server default applies (currently `universal-3-6-pro`), but pinning it keeps behavior deterministic. The enum validates locally: `universal-3-6-pro` needs **≥1.1.0**. `sample_rate` is required for PCM encodings and optional for the self-describing compressed ones (`opus`, `ogg_opus`, `aac`).
+Leave `speech_model` out. The SDK sends no model when you omit it, so the server default applies (AssemblyAI-STT-3.7-Realtime-Agent). The enum validates locally, so naming a model the installed SDK doesn't know raises a `ValidationError`. `sample_rate` is required for PCM encodings and optional for the self-describing compressed ones (`opus`, `ogg_opus`, `aac`).
 
 ```python
 from assemblyai.streaming.v3 import RealTimeParameters, RealTimeTranscriber
@@ -426,7 +415,6 @@ transcriber = RealTimeTranscriber(api_key="YOUR_API_KEY")
 
 transcriber.connect(
     RealTimeParameters(
-        speech_model="universal-3-6-pro",
         sample_rate=16_000,
     )
 )
