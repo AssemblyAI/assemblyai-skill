@@ -14,15 +14,16 @@ LLM training data contains outdated AssemblyAI patterns — deprecated LeMUR API
 - Write Python 0.x SDK patterns removed in 1.0.0 (`aai.Lemur`, `assemblyai[extras]`, `MicrophoneStream`)
 - Miss all LiveKit/Pipecat-specific gotchas for voice agents
 - Use wrong model ID formats (`anthropic/claude-...` instead of `claude-...`)
+- Pin speech model names from training data (`universal-3-5-pro`, `u3-rt-pro`, `best`) instead of leaving the model out to get the newest one
 
 ## What's covered
 
 | Area | Details |
 |------|---------|
-| **Pre-recorded transcription** | Universal-3.5 Pro, Universal-2, prompting, speech_models fallback |
-| **Streaming STT** | Universal-3.6 Pro (32 languages, `mode` presets, context carryover, voice focus, streaming diarization with mid-session speaker revisions), v3 protocol, v2 legacy, Whisper Streaming, temp tokens, error codes |
+| **Pre-recorded transcription** | AssemblyAI-STT-3.7 by default (no model pinning), Universal-2 fallback for language detection, prompting, deprecated models |
+| **Streaming STT** | AssemblyAI-STT-3.7 realtime models by default (32 languages, `mode` presets, context carryover, voice focus, streaming diarization with mid-session speaker revisions), v3 protocol, v2 legacy, Whisper Streaming, temp tokens, error codes |
 | **Dictation API** | Verbatim transcript + LLM-cleaned rewrite in one call, `llm_instruction`, `stt_prompt`/`keyterms_prompt`, upload-while-recording, pre-warming, error shapes, SDK availability |
-| **Voice agents** | LiveKit and Pipecat integrations with links to their reference agents (universal-3-6-pro version floors and plugin defaults), telephony paths, turn detection, silence tuning, latency optimization |
+| **Voice agents** | LiveKit and Pipecat integrations with links to their reference agents (AssemblyAI-STT-3.7-Realtime-Agent version floors and plugin defaults), telephony paths, turn detection, silence tuning, latency optimization |
 | **LLM Gateway** | Chat completions, tool calling, agentic workflows, structured output caveats, full model list |
 | **Audio intelligence** | PII redaction, diarization, summarization, sentiment, entity detection, content safety, chapters |
 | **Speech understanding** | Translation, speaker identification, custom formatting |

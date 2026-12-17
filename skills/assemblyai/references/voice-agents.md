@@ -1,6 +1,6 @@
 # Voice Agent Integrations
 
-AssemblyAI supports three paths for building voice agents on its streaming speech-to-text (Universal-3.6 Pro):
+AssemblyAI supports three paths for building voice agents on its streaming speech-to-text (AssemblyAI-STT-3.7-Realtime-Agent):
 
 1. **LiveKit Agents** — fastest path to deployment
 2. **Pipecat (by Daily)** — open-source, maximum customizability
@@ -17,10 +17,16 @@ Read the matching repo before building a LiveKit or Pipecat agent from scratch, 
 
 ## Recommended Model
 
-**`universal-3-6-pro`** (Universal-3.6 Pro Streaming, Sept 29, 2026) is the recommended default model for new STT-based voice agent work. The raw streaming API defaults to it when `speech_model` is omitted, and so does the Python LiveKit plugin from 1.8.4, but **Pipecat (`pipecat-ai` 1.12) and the Node LiveKit plugin (`@livekit/agents-plugin-assemblyai` 1.9) still default to `universal-3-5-pro`**, so always pass the model explicitly. `universal-3-5-pro` remains fully supported with the same features (19 languages).
+**`assemblyai-stt-3-7-realtime-agent`** (AssemblyAI-STT-3.7-Realtime-Agent) is the model for voice agents and the raw streaming API's default: on a direct WebSocket, leave `speech_model` out. **In LiveKit and Pipecat, set it explicitly**, because the plugin chooses the model and older releases default to an older one:
 
-| Feature | universal-3-6-pro | universal-streaming-english | universal-streaming-multilingual |
-|---------|-------------------|------------------------------|----------------------------------|
+- LiveKit Python plugin: needs `livekit-agents` **1.8.12+**; default from **1.9.0** (1.8.12 and 1.8.13 default to `universal-3-6-pro`)
+- Pipecat: needs `pipecat-ai` **1.17.0+**, where it's also the default
+- LiveKit Node plugin (`@livekit/agents-plugin-assemblyai`): its default and the first release that accepts the 3.7 model aren't documented yet; set `model` explicitly and check `Begin.configuration.model`
+
+The table below compares it with the deprecated Universal-Streaming models, which retire Feb 1, 2027 (`universal-3-6-pro` is still GA).
+
+| Feature | assemblyai-stt-3-7-realtime-agent | universal-streaming-english (deprecated) | universal-streaming-multilingual (deprecated) |
+|---------|-----------------------------------|------------------------------------------|-----------------------------------------------|
 | Turn detection | Punctuation-based | Confidence-based | Confidence-based |
 | Custom prompting | Yes | No | No |
 | Keyterms boosting | Yes | Yes | Yes |
@@ -29,11 +35,11 @@ Read the matching repo before building a LiveKit or Pipecat agent from scratch, 
 | Multilingual code switching | Yes | No | Yes |
 | Languages | 32 (af, ar, yue, ca, da, nl, en, et, fi, fr, gl, de, he, hi, it, ja, ko, zh, mr, no, nn, fa, pt, ro, ru, es, sv, tr, ur, vi, xh, zu) | English only | 6 (en, es, de, fr, pt, it) |
 
-(`u3-rt-pro` / Universal-3 Pro Streaming was removed from the streaming model picker and spec enum in July 2026 — superseded by the Universal-3.5/3.6 Pro models.)
+(`u3-rt-pro` / Universal-3 Pro Streaming is retired; requests that name it route to `universal-3-6-pro`.)
 
-`end_of_turn_confidence_threshold` and `format_turns` do NOT work with `universal-3-6-pro`/`universal-3-5-pro`; they only apply to the Universal Streaming (English/Multilingual) models.
+`end_of_turn_confidence_threshold` and `format_turns` do NOT work with the U3 Pro family (`assemblyai-stt-3-7-realtime-agent`, `universal-3-6-pro`); they only apply to the Universal Streaming (English/Multilingual) models.
 
-## Turn Detection (universal-3-6-pro)
+## Turn Detection (U3 Pro family)
 
 1. User pauses for `min_turn_silence` (e.g., 100ms)
 2. Model checks for terminal punctuation (`.` `?` `!`)
@@ -45,7 +51,7 @@ API defaults come from `mode` (min/max turn silence): `min_latency` 128/640ms, `
 
 ## Silence Settings by Use Case
 
-These are for **Universal Streaming** models. Universal-3.6/3.5 Pro defaults come from the `mode` preset above (640/768ms with `speaker_labels`).
+These are for **Universal Streaming** models. U3 Pro family defaults come from the `mode` preset above (640/768ms with `speaker_labels`).
 
 | Profile | min_turn_silence | max_turn_silence | Use Case |
 |---------|-----------------|-----------------|----------|
@@ -62,10 +68,9 @@ Low `min_turn_silence` can split entities (phone numbers, emails) across turns. 
 ### Setup
 
 ```bash
-# universal-3-6-pro needs livekit-agents / livekit-plugins-assemblyai 1.8.0+
-# (LiveKit Inference "assemblyai/universal-3-6-pro" needs 1.8.3+;
-# the plugin defaults to universal-3-6-pro from 1.8.4).
-pip install "livekit-agents[assemblyai,silero,codecs]~=1.8" python-dotenv
+# assemblyai-stt-3-7-realtime-agent needs livekit-agents 1.8.12+;
+# it's the plugin's default model from 1.9.0.
+pip install "livekit-agents[assemblyai,silero,codecs]>=1.9" python-dotenv
 # If using MultilingualModel turn detection, also install:
 pip install "livekit-plugins-turn-detector~=1.0"
 ```
@@ -74,7 +79,7 @@ Required env vars: `ASSEMBLYAI_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVE
 
 ### Turn Detection Modes
 
-#### STT-based (recommended for universal-3-6-pro)
+#### STT-based (recommended)
 
 ```python
 from dotenv import load_dotenv
@@ -96,11 +101,13 @@ async def entrypoint(ctx: agents.JobContext):
             endpointing={"min_delay": 0},  # CRITICAL: avoid additive 500ms delay
         ),
         stt=assemblyai.STT(
-            model="universal-3-6-pro",  # explicit: plugin releases before 1.8.4 default to universal-3-5-pro
-            mode="balanced",  # use the API's preset (128/1280ms) instead of the plugin's 100ms windows
+            # Explicit because the plugin, not the server, picks the default model,
+            # and livekit-agents releases before 1.9.0 default to an older one.
+            model="assemblyai-stt-3-7-realtime-agent",
+            mode="balanced",  # use the API's preset instead of the plugin's 100ms windows
             vad_threshold=0.3,
             # continuous_partials defaults to True: ~1s partials during long turns. Set False for ~3s.
-            # interruption_delay=0,  # Optional: faster first partial (256ms effective). Default 500 (756ms effective).
+            # interruption_delay=500,  # Optional: more confident first partial (~756ms effective). Default 0 (~256ms effective).
         ),
         vad=silero.VAD.load(activation_threshold=0.3),
     )
@@ -124,7 +131,7 @@ session = AgentSession(
         turn_detection=MultilingualModel(),
         endpointing={"min_delay": 0.5, "max_delay": 3.0},
     ),
-    stt=assemblyai.STT(model="universal-3-6-pro", vad_threshold=0.3),
+    stt=assemblyai.STT(model="assemblyai-stt-3-7-realtime-agent", vad_threshold=0.3),  # explicit: older plugin releases default to an older model
     vad=silero.VAD.load(activation_threshold=0.3),
 )
 ```
@@ -138,10 +145,10 @@ Other modes: **VAD-only** (purely silence-based) and **Manual** (explicit `sessi
 | The plugin sends **100ms** `min_turn_silence`/`max_turn_silence` on U3 Pro models unless you set `mode` (API `balanced` default is 128/1280ms). `max_turn_silence` has no default of its own: when unset, the plugin sends it equal to `min_turn_silence`, even with `mode` set | In STT mode, pass `mode="balanced"` (the plugin then drops its 100ms windows) or set both silences explicitly (e.g. `min_turn_silence=128, max_turn_silence=1280`). Don't set only `min_turn_silence` |
 | `endpointing.min_delay` adds **500ms** on top of AssemblyAI endpointing | Set `endpointing={"min_delay": 0}` inside `TurnHandlingOptions` in STT mode |
 | Silero VAD default threshold is 0.5, AssemblyAI's U3 Pro default is 0.2 | Set both to 0.3 (`vad_threshold=0.3` on the STT, `activation_threshold=0.3` on Silero). A mismatch creates a dead zone that delays interruption |
-| `universal-3-6-pro` rejected with a validation error | Needs `livekit-agents`/`livekit-plugins-assemblyai` **1.8.0+** (LiveKit Inference `stt="assemblyai/universal-3-6-pro"` needs **1.8.3+**). The Python plugin's `model` default is `universal-3-6-pro` from 1.8.4 (earlier releases and the Node plugin default to `universal-3-5-pro`), so pass it explicitly |
+| `assemblyai-stt-3-7-realtime-agent` rejected with a validation error | Needs `livekit-agents` **1.8.12+**. It's the plugin's `model` default from 1.9.0; 1.8.12 and 1.8.13 default to `universal-3-6-pro`, so pass it explicitly. LiveKit Inference: `stt="assemblyai/assemblyai-stt-3-7-realtime-agent"` |
 | Old API: `turn_detection="stt"` directly on `AgentSession` | Use `turn_handling=TurnHandlingOptions(turn_detection="stt", ...)` (livekit-agents v1.5+) |
 | `continuous_partials` defaults to **`true`** (both the API and the LiveKit plugin, as of June 2026) | ~1s partials during long turns. `continuous_partials=False` slows mid-turn partials to ~3s |
-| Want faster barge-in / TTFT | Lower `interruption_delay` (default `500` → 756ms effective); `interruption_delay=0` → 256ms effective first partial (the server adds a fixed 256ms) |
+| Want faster barge-in / TTFT | `interruption_delay` defaults to `0` on `assemblyai-stt-3-7-realtime-agent` (256ms effective first partial; the server adds a fixed 256ms). Raise it (e.g. `500` → 756ms effective) for more confident first partials |
 | `mode`, `voice_focus`, `previous_context_n_turns` changed via `update_options()` | Connect-time only in the plugin; set them on `assemblyai.STT(...)` |
 
 You can update `prompt`, `keyterms_prompt`, `min_turn_silence`, `max_turn_silence`, `continuous_partials`, and `interruption_delay` mid-session via `stt.update_options(...)` — e.g. raise `max_turn_silence` during entity dictation, or lower `interruption_delay` when the agent is speaking for faster barge-in.
@@ -155,13 +162,13 @@ LiveKit automatically forwards the agent's spoken replies to the STT as `agent_c
 ### Setup
 
 ```bash
-# universal-3-6-pro needs pipecat-ai 1.9.0+; steering language_codes across all 32 languages needs 1.11.0+
-pip install "pipecat-ai[assemblyai,openai,cartesia]>=1.11"
+# assemblyai-stt-3-7-realtime-agent needs pipecat-ai 1.17.0+, where it's also the default model
+pip install "pipecat-ai[assemblyai,openai,cartesia]>=1.17"
 # or swap providers:
-pip install "pipecat-ai[assemblyai,anthropic,elevenlabs]>=1.11"
+pip install "pipecat-ai[assemblyai,anthropic,elevenlabs]>=1.17"
 ```
 
-Configure the service with `settings=AssemblyAISTTService.Settings(...)`. The older `connection_params=AssemblyAIConnectionParams(...)` is **deprecated** (removed in Pipecat 2.0), and it can't carry newer fields like `mode`, `voice_focus`, `language_codes`, or `agent_context`. The service's `model` default is still `universal-3-5-pro` (as of `pipecat-ai` 1.12), so **pass `model="universal-3-6-pro"`**.
+Configure the service with `settings=AssemblyAISTTService.Settings(...)`. The older `connection_params=AssemblyAIConnectionParams(...)` is **deprecated** (removed in Pipecat 2.0), and it can't carry newer fields like `mode`, `voice_focus`, `language_codes`, or `agent_context`. The service's `model` default is `assemblyai-stt-3-7-realtime-agent` from `pipecat-ai` 1.17.0; older releases default to an older model, so **pass `model="assemblyai-stt-3-7-realtime-agent"`** to keep an older install from deciding.
 
 ### Turn Detection Modes
 
@@ -175,7 +182,7 @@ from pipecat.services.assemblyai.stt import AssemblyAISTTService
 stt = AssemblyAISTTService(
     api_key=os.getenv("ASSEMBLYAI_API_KEY"),
     settings=AssemblyAISTTService.Settings(
-        model="universal-3-6-pro",
+        model="assemblyai-stt-3-7-realtime-agent",  # explicit: pipecat-ai before 1.17 defaults to an older model
         mode="balanced",  # or set min_turn_silence / max_turn_silence explicitly
     ),
     vad_force_turn_endpoint=False,  # AssemblyAI controls turns
@@ -188,7 +195,7 @@ stt = AssemblyAISTTService(
 stt = AssemblyAISTTService(
     api_key=os.getenv("ASSEMBLYAI_API_KEY"),
     settings=AssemblyAISTTService.Settings(
-        model="universal-3-6-pro",
+        model="assemblyai-stt-3-7-realtime-agent",
         min_turn_silence=100,
     ),
     vad_force_turn_endpoint=True,  # Default — Pipecat's VAD + Smart Turn control turns
@@ -203,7 +210,7 @@ In Pipecat mode, VAD + Smart Turn analyzer controls endpointing. `max_turn_silen
 stt = AssemblyAISTTService(
     api_key=os.getenv("ASSEMBLYAI_API_KEY"),
     settings=AssemblyAISTTService.Settings(
-        model="universal-3-6-pro",
+        model="assemblyai-stt-3-7-realtime-agent",
         keyterms_prompt=["Xiomara", "Saoirse", "Pipecat", "AssemblyAI"],
         prompt="Dental office scheduling call.",  # combinable with keyterms_prompt on U3 Pro models
     ),
@@ -234,7 +241,7 @@ In `pipecat-ai` 1.12, only `agent_context` and `language_codes` are applied **li
 stt = AssemblyAISTTService(
     api_key=os.getenv("ASSEMBLYAI_API_KEY"),
     settings=AssemblyAISTTService.Settings(
-        model="universal-3-6-pro",
+        model="assemblyai-stt-3-7-realtime-agent",
         speaker_labels=True,
     ),
     speaker_format="<Speaker {speaker}>{text}</Speaker {speaker}>",
@@ -243,7 +250,7 @@ stt = AssemblyAISTTService(
 
 ### Pipecat Pitfalls
 
-- `prompt` and `keyterms_prompt` **can** be combined on U3 Pro models (`universal-3-6-pro`/`universal-3-5-pro`); older Pipecat releases rejected the combination client-side. On Universal Streaming models only `keyterms_prompt` applies.
+- `prompt` and `keyterms_prompt` **can** be combined on U3 Pro models (`assemblyai-stt-3-7-realtime-agent`, `universal-3-6-pro`); older Pipecat releases rejected the combination client-side. On Universal Streaming models only `keyterms_prompt` applies.
 - The agent's replies are fed back as `agent_context` **automatically** by Pipecat's context aggregator. Set `agent_context` in `Settings` only to seed the opening line, and call `update_agent_context()` only in custom pipelines. `previous_context_n_turns=0` disables the automatic feed. The plugin clips `agent_context` to ~1500 characters.
 
 ---

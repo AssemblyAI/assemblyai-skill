@@ -44,19 +44,11 @@ All Audio Intelligence features are enabled via boolean parameters on the `POST 
 - Enable with `entity_detection: true`
 - Response includes `entities` array with `entity_type`, `text`, `start`, `end`
 
-## Summarization (Deprecated)
+## Summarization and Chapters
 
-**Deprecated — use the LLM Gateway instead.** Transcribe first, then send transcript text to the LLM Gateway for summarization. This gives better results and more control over output format.
+The top-level `summarization: true` (with `summary_model`/`summary_type`) and `auto_chapters: true` params are **deprecated**; don't write them in new code. A request that sets either stays on the previous speech model, even with no model named.
 
-Legacy parameters (still functional but not recommended for new code):
-- `summarization: true`, `summary_model`, `summary_type`
-
-## Auto Chapters (Deprecated)
-
-**Deprecated — use the LLM Gateway instead.** Transcribe first, then prompt the LLM to segment and summarize the transcript into chapters.
-
-Legacy parameters (still functional but not recommended for new code):
-- `auto_chapters: true`
+Use Speech Understanding `summarization` instead: `speech_understanding.request.summarization` with a required `summary_type` (`bullets` or `paragraph`). It returns ordered topic sections, each with `start`/`end` timestamps, a `headline`, and the summary text, which covers what `auto_chapters` returned. See `speech-understanding.md`. For a fully custom summary format, send `transcript.text` to the LLM Gateway.
 
 ## Topic Detection (IAB Taxonomy)
 
@@ -80,7 +72,7 @@ Legacy parameters (still functional but not recommended for new code):
 
 - Enable with `domain: "medical-v1"` in the request body
 - Improves accuracy for medical terminology: medications, procedures, conditions, dosages
-- Supported models: Universal-3.5 Pro, Universal-2 (pre-recorded); all streaming models
+- Supported models: AssemblyAI-STT-3.7 (the default), Universal-2 (pre-recorded); `assemblyai-stt-3-7-realtime-agent`, `assemblyai-stt-3-7-realtime`, `universal-3-6-pro` (streaming)
 - Supported languages: English, Spanish, German, French only
 - Billed as a separate add-on
 - If used with an unsupported language, the API ignores `domain` and returns a warning — no charge is applied

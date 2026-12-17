@@ -17,13 +17,13 @@ Optional header `AssemblyAI-Version` pins the API version (defaults to the lates
 
 ### Connection Query Parameters
 
-For new realtime/streaming code, use **`speech_model=universal-3-6-pro`** (Universal-3.6 Pro Streaming, launched Sept 29, 2026). The raw API parameter is optional and defaults to `universal-3-6-pro`, but set it explicitly: Pipecat and the Node LiveKit plugin still default to `universal-3-5-pro` (the Python LiveKit plugin defaults to `universal-3-6-pro` from 1.8.4), and unrecognized or misspelled query params are **ignored, not rejected**, so check `Begin.configuration.model`.
+**Leave `speech_model` out.** The server default is the newest streaming model, `assemblyai-stt-3-7-realtime-agent` (AssemblyAI-STT-3.7-Realtime-Agent), and naming a model from memory pins an older one. Unrecognized or misspelled query params are **ignored, not rejected**, so check `Begin.configuration.model` to see which model you got. LiveKit and Pipecat are the exception: their plugins choose the model themselves (see `voice-agents.md`).
 
-Everything below marked **U3.6/3.5 Pro** works identically on `universal-3-6-pro` and `universal-3-5-pro`. Some API-spec descriptions still say "Universal-3.5 Pro Streaming only"; that's stale wording, and 3.6 Pro supports all of them.
+Parameters below marked **U3.6/3.5 Pro** were documented for `universal-3-6-pro` and `universal-3-5-pro`. The docs group the AssemblyAI-STT-3.7 realtime models with `universal-3-6-pro` for these parameters, but some defaults differ on 3.7 (for example `interruption_delay` defaults to `0` in every `mode` on `assemblyai-stt-3-7-realtime-agent`). Check https://www.assemblyai.com/docs/streaming/turn-detection before relying on an exact default.
 
 | Parameter | Description |
 |-----------|-------------|
-| `speech_model` | **Optional at the raw API layer; default `universal-3-6-pro`.** Spec enum: `universal-3-6-pro`, `universal-3-5-pro` (previous flagship, still fully supported), `universal-streaming-english`, `universal-streaming-multilingual`. Two models are **legacy**, removed from the model picker and the spec enum but still seen in older code: `u3-rt-pro` (Universal-3 Pro Streaming, removed July 2026) and `whisper-rt` (99+ languages, removed June 2026, still functional via `speech_model=whisper-rt` for broadest language coverage). The SDK enums also contain `universal-3-6` (no `-pro`), which is not a documented model. New integrations should use `universal-3-6-pro`. |
+| `speech_model` | **Optional; leave it out.** Default `assemblyai-stt-3-7-realtime-agent`. Other values, for when the user asks for a specific model: `assemblyai-stt-3-7-realtime` (notetakers, ambient transcription), `universal-3-6-pro` (previous flagship, GA). **Deprecated, retiring Feb 1, 2027:** `universal-3-5-pro`, `universal-streaming-english`, `universal-streaming-multilingual`. `u3-rt-pro` is retired (routes to `universal-3-6-pro`). `whisper-rt` is legacy. The SDK enums also contain `universal-3-6` (no `-pro`), which is not a documented model. See Streaming Models below. |
 | `mode` | **U3.6/3.5 Pro.** Accuracy/latency tradeoff: `min_latency` (fastest time-to-text), `balanced` (**default**, best for voice agents), or `max_accuracy` (highest accuracy, for scribes/post-call). Sets the defaults for `min_turn_silence`, `max_turn_silence`, and `interruption_delay` (see the preset table under Turn Detection); explicit params override the preset. Set at connection time and updatable mid-stream via raw `UpdateConfiguration`, which re-applies the whole preset. The Python/Node SDK update methods don't expose `mode`. |
 | `sample_rate` | Audio sample rate in Hz, any integer 8000–96000 (default 16000). Ignored for `opus`/`ogg_opus`/`aac`. |
 | `encoding` | Audio encoding, default `pcm_s16le`. Raw PCM: `pcm_s16le` or `pcm_mulaw`. **Opus (added June 2026):** `opus` (raw Opus packets — each binary WebSocket message must contain exactly one packet) or `ogg_opus` (Ogg-encapsulated Opus stream, as produced by ffmpeg/gstreamer/opusenc/browser MediaRecorder — binary messages can be arbitrary chunks). **AAC (added July 2026):** `aac` (ADTS AAC stream, decoded at the edge). For the compressed encodings `sample_rate` is optional/ignored (the stream is self-describing; SDK support in Python ≥0.64.26 / Node ≥4.35.4) — for PCM it remains required (recent SDKs throw at construction if missing). |
@@ -63,7 +63,7 @@ Everything below marked **U3.6/3.5 Pro** works identically on `universal-3-6-pro
 
 ### Messages Received (Server to Client)
 
-- **Begin:** Session start confirmation: `id`, `expires_at`, and `configuration`, an echo of what the server applied (`model`, `mode`, `api_version`, `speaker_labels`, `redact_pii`, `filter_profanity`, `domain`, `voice_focus`; unset optionals are `null`). **Assert `configuration.model` matches the `speech_model` you requested**, since unknown/misspelled query params are silently ignored.
+- **Begin:** Session start confirmation: `id`, `expires_at`, and `configuration`, an echo of what the server applied (`model`, `mode`, `api_version`, `speaker_labels`, `redact_pii`, `filter_profanity`, `domain`, `voice_focus`; unset optionals are `null`). **Read `configuration.model` to see which model you got** (and, if you set `speech_model`, that it matches), since unknown/misspelled query params are silently ignored.
 - **Turn:** `turn_order`, `transcript`, `end_of_turn`, `turn_is_formatted`, `end_of_turn_confidence` (on U3.6/3.5 Pro: `1.0` on finals, `0.0` otherwise), `words[{text, start, end, confidence, word_is_final}]`, plus `utterance` (the finalized text on `end_of_turn` messages, `""` on partials). Optional: `language_code`/`language_confidence` (with `language_detection`), and `speaker_label`, per-word `speaker`, and experimental `speaker_confidence` (with `speaker_labels`). Each `Turn` re-transcribes the whole turn, so **replace** the rendered text rather than appending.
 - **SpeechStarted:** `{timestamp, confidence}`, sent once per turn right before its first `Turn` and only when the model actually produces a transcript, so background noise alone doesn't trigger it (U3.6/3.5 Pro; use it for barge-in detection)
 - **SpeakerRevision:** Revised speaker labels for earlier turns: at most one right before `Termination` (only if some label changed), plus mid-session ones when `speaker_labels_revision_interval_ms` is set (only when `speaker_labels` is enabled). See Streaming Diarization below.
@@ -93,33 +93,46 @@ Streaming is billed on **WebSocket-open duration per session**, and concurrent s
 
 ## Streaming Models
 
-### universal-3-6-pro (recommended default)
+Leave `speech_model` out unless the user asks for a specific model. This list is for reading existing code.
 
-- Universal-3.6 Pro Streaming, launched **Sept 29, 2026**. The streaming flagship and the server default when `speech_model` is omitted
+### assemblyai-stt-3-7-realtime-agent (default)
+
+- AssemblyAI-STT-3.7-Realtime-Agent. The server default when `speech_model` is omitted, and the most accurate model for voice agents
 - **32 languages** with native (mid-sentence) code-switching: Afrikaans, Arabic, Cantonese, Catalan, Danish, Dutch, English, Estonian, Finnish, French, Galician, German, Hebrew, Hindi, Italian, Japanese, Korean, Mandarin, Marathi, Norwegian, Norwegian Nynorsk, Persian, Portuguese, Romanian, Russian, Spanish, Swedish, Turkish, Urdu, Vietnamese, Xhosa, Zulu
-- **Drop-in replacement for `universal-3-5-pro`**: same connection params, `UpdateConfiguration` fields, messages, and features (`mode`, `prompt`, `keyterms_prompt`, `agent_context`/context carryover, `language_codes`, language detection, voice focus, diarization, Medical Mode, PII redaction). Migrating is just the `speech_model` string
-- **GA for streaming only.** Async 3.6 Pro is still a preview, and `universal-3-6-pro` is not in the pre-recorded (`/v2/transcript`) `speech_models` enum or the Sync STT models, so use `universal-3-5-pro` there. Dictation has no model selector
-- $0.45/hr, keyterms included. Published benchmark figures are still for 3.5 Pro
-- Integrations: LiveKit `livekit-agents` **1.8.0+** (LiveKit Inference `stt="assemblyai/universal-3-6-pro"` needs **1.8.3+**), `pipecat-ai` **1.9.0+** (1.11.0+ for all 32 `language_codes`). The Python LiveKit plugin defaults to `universal-3-6-pro` from 1.8.4; Pipecat (1.12) and the Node LiveKit plugin (1.9) still **default to `universal-3-5-pro`**, so pass the model explicitly. Self-hosted streaming serves 3.5 Pro only
+- Contextual `prompt` and `keyterms_prompt`, context carryover, Voice Focus, diarization, PII redaction, Medical Mode
+- $0.45/hr (session duration)
+- Integrations: LiveKit `livekit-agents` **1.8.12+** (plugin default from **1.9.0**; LiveKit Inference `stt="assemblyai/assemblyai-stt-3-7-realtime-agent"`), `pipecat-ai` **1.17.0+** (service default there). Older plugin releases default to an older model, so set `model` explicitly in those frameworks
 
-### universal-3-5-pro (previous flagship)
+### assemblyai-stt-3-7-realtime
 
-- Still **fully supported**, with the same features and parameters as 3.6 Pro
-- Documented for 19 languages: EN, ES, DE, FR, PT, IT, TR, NL, SV, NO, DA, FI, HI, VI, AR, HE, JA, ZH, CA
-- Keep it only for integrations deliberately pinned to it (or self-hosted); new code should use `universal-3-6-pro`
+- AssemblyAI-STT-3.7-Realtime, for notetakers and ambient transcription. 32 languages, realtime speaker labels, keyterms, context carryover
+- The docs recommend it for streaming diarization
+- $0.30/hr (session duration)
 
-### u3-rt-pro (legacy)
+### universal-3-6-pro (previous flagship)
 
-- Universal-3 Pro Streaming (6 languages: EN, ES, DE, FR, PT, IT)
-- **Removed July 2026** from the streaming docs, model picker, and the `speech_model` spec enum; superseded by the Universal-3.5/3.6 Pro models. New integrations should use `universal-3-6-pro`.
+- Universal-3.6 Pro Streaming. GA and fully supported, but no longer the default
+- 32 languages, prompting, context carryover, voice focus, diarization
+- Keep it only for integrations deliberately pinned to it
 
-### universal-streaming-english
+### universal-3-5-pro (deprecated)
 
+- **Deprecated Nov 17, 2026; retires Feb 1, 2027.** Replacement: `assemblyai-stt-3-7-realtime-agent`
+- Documented for 19 languages
+
+### u3-rt-pro (retired)
+
+- Universal-3 Pro Streaming. **Retired**: requests that name it route to `universal-3-6-pro`
+
+### universal-streaming-english (deprecated)
+
+- **Deprecated Nov 17, 2026; retires Feb 1, 2027.** Replacement: `assemblyai-stt-3-7-realtime`
 - English only (1 language)
 - Confidence-based turn detection
 
-### universal-streaming-multilingual
+### universal-streaming-multilingual (deprecated)
 
+- **Deprecated Nov 17, 2026; retires Feb 1, 2027.** Replacement: `assemblyai-stt-3-7-realtime`
 - Supports 6 languages
 - Per-utterance language detection
 
@@ -128,7 +141,7 @@ Streaming is billed on **WebSocket-open duration per session**, and concurrent s
 - Supports 99+ languages
 - Auto-detect language only (no manual language selection)
 - Includes non-speech tags: `[Silence]`, `[Music]`
-- **Legacy** as of June 2026: removed from the public model picker, model-selection table, and the streaming spec `speech_model` enums. The dedicated docs page still exists and the model still works via `speech_model=whisper-rt`, but new integrations should prefer `universal-3-6-pro` (32 languages) unless you need 99+ language coverage.
+- **Legacy** as of June 2026: removed from the public model picker, model-selection table, and the streaming spec `speech_model` enums. The dedicated docs page still exists and the model still works via `speech_model=whisper-rt`, but new integrations should leave `speech_model` out (the default covers 32 languages) unless you need 99+ language coverage.
 
 ---
 
@@ -229,7 +242,7 @@ Authorization: API_KEY
 
 Real-time PII redaction in streaming sessions. Detected PII is replaced in **final turns only** before being sent to the client.
 
-- Supported models: `universal-3-6-pro`, `universal-3-5-pro`, `universal-streaming-english`, `universal-streaming-multilingual`. $0.12/hr add-on
+- Supported models: `assemblyai-stt-3-7-realtime-agent` (the default), `assemblyai-stt-3-7-realtime`, `universal-3-6-pro`. Billed as an add-on
 - When `redact_pii=true`, `include_partial_turns` defaults to `false` automatically — partials would otherwise leak unredacted text
 - Audio redaction is **not** available for streaming. For redacted audio files, use [pre-recorded PII redaction](https://www.assemblyai.com/docs/guardrails/pii-redaction) with `redact_pii_audio`
 - Same policies as pre-recorded redaction (`person_name`, `phone_number`, `email_address`, `credit_card_number`, `us_social_security_number`, `date_of_birth`, etc.)
@@ -237,7 +250,7 @@ Real-time PII redaction in streaming sessions. Detected PII is replaced in **fin
 Example connection URL:
 
 ```
-wss://streaming.assemblyai.com/v3/ws?speech_model=universal-3-6-pro&sample_rate=16000&redact_pii=true&redact_pii_policies=person_name,phone_number,email_address&redact_pii_sub=entity_name
+wss://streaming.assemblyai.com/v3/ws?sample_rate=16000&redact_pii=true&redact_pii_policies=person_name,phone_number,email_address&redact_pii_sub=entity_name
 ```
 
 Example output with `entity_name` substitution:
@@ -254,6 +267,8 @@ Enable speaker diarization by setting query parameters on the WebSocket URL:
 
 - `speaker_labels=true` — enables diarization
 - `max_speakers=N` — sets the maximum number of expected speakers
+
+Diarization works on the default model, `assemblyai-stt-3-7-realtime-agent`. For a notetaker or meeting transcript the docs recommend `assemblyai-stt-3-7-realtime`; name it only for that use case.
 
 ### Behavior
 
@@ -336,12 +351,11 @@ Voice Focus isolates the primary voice and suppresses background chatter, keyboa
 | Near field | `near-field` | Headsets, handsets, and other close-talking microphones |
 | Far field | `far-field` | Conference rooms, drive-thru speakers, laptop mics, other distant capture |
 
-Optionally tune `voice_focus_threshold` (float `0.0`–`1.0`; leave unset for the server default) to control how aggressively background audio is suppressed. Higher = more aggressive, and setting it without `voice_focus` is a validation error. Omit `voice_focus` to disable. Connection-time only; $0.10/hr add-on. Universal-3.6/3.5 Pro only.
+Optionally tune `voice_focus_threshold` (float `0.0`–`1.0`; leave unset for the server default) to control how aggressively background audio is suppressed. Higher = more aggressive, and setting it without `voice_focus` is a validation error. Omit `voice_focus` to disable. Connection-time only; billed as an add-on. Supported on `assemblyai-stt-3-7-realtime-agent` (the default) and `universal-3-6-pro`.
 
 ```python
 CONNECTION_PARAMS = {
     "sample_rate": 16000,
-    "speech_model": "universal-3-6-pro",
     "voice_focus": "near-field",
 }
 ```
