@@ -1,10 +1,10 @@
 # Voice Agent Integrations
 
-AssemblyAI supports three paths for building voice agents on its streaming speech-to-text (Universal-3.6 Pro):
+AssemblyAI covers both ends of a voice agent, streaming speech-to-text (Universal-3.6 Pro) and text-to-speech (`assemblyai-tts-1-1`), plus the LLM Gateway in between, on one API key. There are three paths:
 
 1. **LiveKit Agents** — fastest path to deployment
 2. **Pipecat (by Daily)** — open-source, maximum customizability
-3. **Direct WebSocket** — fully custom STT builds (see `streaming.md`)
+3. **Direct WebSocket** — fully custom builds (see `streaming.md` for STT and `text-to-speech.md` for TTS)
 
 ## Reference Voice Agents
 
@@ -13,7 +13,7 @@ Start from these maintained reference agents, which wire AssemblyAI streaming ST
 - **LiveKit:** https://github.com/AssemblyAI-Solutions/assemblyai-livekit-reference-voice-agent
 - **Pipecat:** https://github.com/AssemblyAI-Solutions/assemblyai-pipecat-reference-voice-agent
 
-Read the matching repo before building a LiveKit or Pipecat agent from scratch, and follow its setup and versions. The sections below cover the STT configuration those agents rely on.
+Read the matching repo before building a LiveKit or Pipecat agent from scratch, and follow its setup and versions. The sections below cover the STT and TTS configuration those agents rely on.
 
 ## Recommended Model
 
@@ -65,12 +65,14 @@ Low `min_turn_silence` can split entities (phone numbers, emails) across turns. 
 # universal-3-6-pro needs livekit-agents / livekit-plugins-assemblyai 1.8.0+
 # (LiveKit Inference "assemblyai/universal-3-6-pro" needs 1.8.3+;
 # the plugin defaults to universal-3-6-pro from 1.8.4).
-pip install "livekit-agents[assemblyai,silero,codecs]~=1.8" python-dotenv
+# assemblyai.TTS needs livekit-plugins-assemblyai 1.8.9+; 1.9.2+ is recommended for new projects.
+# An existing 1.8.9+ project doesn't need to upgrade to add TTS.
+pip install "livekit-agents[assemblyai,silero,codecs]>=1.9.2,<2" python-dotenv
 # If using MultilingualModel turn detection, also install:
 pip install "livekit-plugins-turn-detector~=1.0"
 ```
 
-Required env vars: `ASSEMBLYAI_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, plus LLM/TTS provider keys.
+Required env vars: `ASSEMBLYAI_API_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, plus your LLM provider's key. AssemblyAI STT and TTS share `ASSEMBLYAI_API_KEY`.
 
 ### Turn Detection Modes
 
@@ -102,6 +104,7 @@ async def entrypoint(ctx: agents.JobContext):
             # continuous_partials defaults to True: ~1s partials during long turns. Set False for ~3s.
             # interruption_delay=0,  # Optional: faster first partial (256ms effective). Default 500 (756ms effective).
         ),
+        tts=assemblyai.TTS(model="assemblyai-tts-1-1", voice="aai-montgomery"),
         vad=silero.VAD.load(activation_threshold=0.3),
     )
     await session.start(room=ctx.room, agent=Assistant())
@@ -131,6 +134,32 @@ session = AgentSession(
 
 Other modes: **VAD-only** (purely silence-based) and **Manual** (explicit `session.commit_user_turn()`, `session.clear_user_turn()`, `session.interrupt()`).
 
+### Text-to-Speech (`assemblyai.TTS`)
+
+```python
+from livekit.plugins import assemblyai
+
+tts = assemblyai.TTS(
+    model="assemblyai-tts-1-1",  # the default from plugin 1.9.2; 1.9.1 and earlier send assemblyai-tts-1
+    voice="aai-montgomery",
+)
+
+# Another language: pick a voice recorded in it, and set language to match the text
+japanese_tts = assemblyai.TTS(
+    model="assemblyai-tts-1-1",
+    voice="aai-kanon",
+    language="japanese",
+)
+```
+
+- The parameter is `voice` here, not the API's `voice_id`. Always name one: the plugin's own default can change between releases.
+- `language` takes an English name (`"spanish"`) or a code (`"es"`). Prefer the name, which is what the API itself takes. On plugin **1.9.1 and earlier**, pass names for `"cantonese"`, `"norwegian"` and `"hebrew"`: some of their codes aren't converted, and `zh-HK` is read as Mandarin.
+- On plugin **1.9.1 and earlier**, also set `word_timestamps=False` for Japanese, Chinese and Cantonese (see the pitfalls below).
+- A cloned voice that is ready only on TTS 1 needs `model="assemblyai-tts-1"`. On TTS 1.1 it is refused with `voice_not_paired`.
+- Call `tts.prewarm()` when the call starts, so the first reply doesn't wait for the connection.
+- Set `use_tts_aligned_transcript=True` on `AgentSession` to keep only the words the user heard when they interrupt.
+- For the EU data zone, set `base_url="wss://tts.eu.assemblyai.com"`.
+
 ### LiveKit Pitfalls
 
 | Pitfall | Fix |
@@ -141,6 +170,8 @@ Other modes: **VAD-only** (purely silence-based) and **Manual** (explicit `sessi
 | `universal-3-6-pro` rejected with a validation error | Needs `livekit-agents`/`livekit-plugins-assemblyai` **1.8.0+** (LiveKit Inference `stt="assemblyai/universal-3-6-pro"` needs **1.8.3+**). The Python plugin's `model` default is `universal-3-6-pro` from 1.8.4 (earlier releases and the Node plugin default to `universal-3-5-pro`), so pass it explicitly |
 | Old API: `turn_detection="stt"` directly on `AgentSession` | Use `turn_handling=TurnHandlingOptions(turn_detection="stt", ...)` (livekit-agents v1.5+) |
 | `continuous_partials` defaults to **`true`** (both the API and the LiveKit plugin, as of June 2026) | ~1s partials during long turns. `continuous_partials=False` slows mid-turn partials to ~3s |
+| TTS runs on the older `assemblyai-tts-1`, or a newer language such as Japanese is refused | `livekit-plugins-assemblyai` **1.9.1 and earlier** send `assemblyai-tts-1` unless you set `model`. Pass `model="assemblyai-tts-1-1"`, or use **1.9.2+**, where it is the default |
+| Spaces between characters in Japanese, Chinese or Cantonese transcripts (`こ ん に ち は`) | Plugin **1.9.1 and earlier** put a space after every word-boundary entry, and these languages get one entry per character. Use **1.9.2+**, which fixes it, or set `word_timestamps=False` on `assemblyai.TTS`. Korean isn't affected |
 | Want faster barge-in / TTFT | Lower `interruption_delay` (default `500` → 756ms effective); `interruption_delay=0` → 256ms effective first partial (the server adds a fixed 256ms) |
 | `mode`, `voice_focus`, `previous_context_n_turns` changed via `update_options()` | Connect-time only in the plugin; set them on `assemblyai.STT(...)` |
 
@@ -156,9 +187,10 @@ LiveKit automatically forwards the agent's spoken replies to the STT as `agent_c
 
 ```bash
 # universal-3-6-pro needs pipecat-ai 1.9.0+; steering language_codes across all 32 languages needs 1.11.0+
-pip install "pipecat-ai[assemblyai,openai,cartesia]>=1.11"
-# or swap providers:
-pip install "pipecat-ai[assemblyai,anthropic,elevenlabs]>=1.11"
+# AssemblyAITTSService needs 1.15.0+.
+pip install "pipecat-ai[assemblyai,openai,silero]>=1.15"
+# or swap the LLM provider:
+pip install "pipecat-ai[assemblyai,anthropic,silero]>=1.15"
 ```
 
 Configure the service with `settings=AssemblyAISTTService.Settings(...)`. The older `connection_params=AssemblyAIConnectionParams(...)` is **deprecated** (removed in Pipecat 2.0), and it can't carry newer fields like `mode`, `voice_focus`, `language_codes`, or `agent_context`. The service's `model` default is still `universal-3-5-pro` (as of `pipecat-ai` 1.12), so **pass `model="universal-3-6-pro"`**.
@@ -241,8 +273,37 @@ stt = AssemblyAISTTService(
 )
 ```
 
+### Text-to-Speech (`AssemblyAITTSService`)
+
+```python
+import os
+
+from pipecat.services.assemblyai.tts import AssemblyAITTSService
+
+tts = AssemblyAITTSService(
+    api_key=os.getenv("ASSEMBLYAI_API_KEY"),
+    settings=AssemblyAITTSService.Settings(voice="aai-montgomery"),
+)
+
+# Another language: pick a voice recorded in it, and set language to match the text
+japanese_tts = AssemblyAITTSService(
+    api_key=os.getenv("ASSEMBLYAI_API_KEY"),
+    settings=AssemblyAITTSService.Settings(
+        voice="aai-kanon",
+        language="japanese",  # the full name: 1.18.0 and earlier don't convert Language.JA or "ja"
+    ),
+)
+```
+
+- `model` can stay unset: the service then runs on the API's default, `assemblyai-tts-1-1`.
+- Always name a `voice`: the service's own default can change between releases.
+- To change voice or language mid-call, queue a `TTSUpdateSettingsFrame(delta=AssemblyAITTSService.Settings(...))`. The service reconnects with the new settings.
+- For the EU data zone, set `url="wss://tts.eu.assemblyai.com/v1/ws"`.
+
 ### Pipecat Pitfalls
 
+- **TTS languages (`pipecat-ai` 1.18.0 and earlier):** `Language` values and codes are converted to the names the API needs only for English, Spanish, German, French, Italian and Portuguese. For the other 19 languages, pass the full English name as a string, such as `"japanese"`.
+- **TTS spacing (`pipecat-ai` 1.18.0 and earlier):** in Japanese, Chinese and Cantonese, transcripts and the saved LLM context get a space between characters (`こ ん に ち は`). Before showing a transcript, remove spaces that sit between two Han, hiragana or katakana characters, and keep the rest. Korean isn't affected.
 - `prompt` and `keyterms_prompt` **can** be combined on U3 Pro models (`universal-3-6-pro`/`universal-3-5-pro`); older Pipecat releases rejected the combination client-side. On Universal Streaming models only `keyterms_prompt` applies.
 - The agent's replies are fed back as `agent_context` **automatically** by Pipecat's context aggregator. Set `agent_context` in `Settings` only to seed the opening line, and call `update_agent_context()` only in custom pipelines. `previous_context_n_turns=0` disables the automatic feed. The plugin clips `agent_context` to ~1500 characters.
 
