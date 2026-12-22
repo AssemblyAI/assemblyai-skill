@@ -133,7 +133,7 @@ Cloned voices are created in the AssemblyAI dashboard and named by their ID (a U
 
 | Language | `language` value | Default voice | Models |
 |----------|------------------|---------------|--------|
-| English | `english` | `aai-kyla` | 1.1 and 1 |
+| English | `english` | `aai-montgomery` | 1.1 and 1 |
 | Spanish | `spanish` | `aai-antonioluis` | 1.1 and 1 |
 | German | `german` | `aai-magdalena` | 1.1 and 1 |
 | Italian | `italian` | `aai-giada` | 1.1 and 1 |
