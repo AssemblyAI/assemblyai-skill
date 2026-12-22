@@ -65,8 +65,9 @@ Low `min_turn_silence` can split entities (phone numbers, emails) across turns. 
 # universal-3-6-pro needs livekit-agents / livekit-plugins-assemblyai 1.8.0+
 # (LiveKit Inference "assemblyai/universal-3-6-pro" needs 1.8.3+;
 # the plugin defaults to universal-3-6-pro from 1.8.4).
-# assemblyai.TTS needs livekit-plugins-assemblyai 1.8.9+.
-pip install "livekit-agents[assemblyai,silero,codecs]~=1.8" python-dotenv
+# assemblyai.TTS needs livekit-plugins-assemblyai 1.8.9+; 1.9.2+ is recommended for new projects.
+# An existing 1.8.9+ project doesn't need to upgrade to add TTS.
+pip install "livekit-agents[assemblyai,silero,codecs]>=1.9.2,<2" python-dotenv
 # If using MultilingualModel turn detection, also install:
 pip install "livekit-plugins-turn-detector~=1.0"
 ```
@@ -139,7 +140,7 @@ Other modes: **VAD-only** (purely silence-based) and **Manual** (explicit `sessi
 from livekit.plugins import assemblyai
 
 tts = assemblyai.TTS(
-    model="assemblyai-tts-1-1",  # explicit: plugin 1.9.1 and earlier send assemblyai-tts-1
+    model="assemblyai-tts-1-1",  # the default from plugin 1.9.2; 1.9.1 and earlier send assemblyai-tts-1
     voice="aai-montgomery",
 )
 
@@ -148,12 +149,13 @@ japanese_tts = assemblyai.TTS(
     model="assemblyai-tts-1-1",
     voice="aai-kanon",
     language="ja",
-    word_timestamps=False,  # Japanese, Chinese and Cantonese on plugin 1.9.1 and earlier
 )
 ```
 
 - The parameter is `voice` here, not the API's `voice_id`. Always name one: the plugin's own default can change between releases.
-- `language` takes a code (`"es"`) or an English name (`"spanish"`). Pass names for `"cantonese"`, `"norwegian"` and `"hebrew"`: some of their codes aren't converted, and `zh-HK` is read as Mandarin.
+- `language` takes a code (`"es"`) or an English name (`"spanish"`). On plugin **1.9.1 and earlier**, pass names for `"cantonese"`, `"norwegian"` and `"hebrew"`: some of their codes aren't converted, and `zh-HK` is read as Mandarin.
+- On plugin **1.9.1 and earlier**, also set `word_timestamps=False` for Japanese, Chinese and Cantonese (see the pitfalls below).
+- A cloned voice that is ready only on TTS 1 needs `model="assemblyai-tts-1"`. On TTS 1.1 it is refused with `voice_not_paired`.
 - Call `tts.prewarm()` when the call starts, so the first reply doesn't wait for the connection.
 - Set `use_tts_aligned_transcript=True` on `AgentSession` to keep only the words the user heard when they interrupt.
 - For the EU data zone, set `base_url="wss://tts.eu.assemblyai.com"`.
@@ -168,8 +170,8 @@ japanese_tts = assemblyai.TTS(
 | `universal-3-6-pro` rejected with a validation error | Needs `livekit-agents`/`livekit-plugins-assemblyai` **1.8.0+** (LiveKit Inference `stt="assemblyai/universal-3-6-pro"` needs **1.8.3+**). The Python plugin's `model` default is `universal-3-6-pro` from 1.8.4 (earlier releases and the Node plugin default to `universal-3-5-pro`), so pass it explicitly |
 | Old API: `turn_detection="stt"` directly on `AgentSession` | Use `turn_handling=TurnHandlingOptions(turn_detection="stt", ...)` (livekit-agents v1.5+) |
 | `continuous_partials` defaults to **`true`** (both the API and the LiveKit plugin, as of June 2026) | ~1s partials during long turns. `continuous_partials=False` slows mid-turn partials to ~3s |
-| TTS runs on the older `assemblyai-tts-1`, or a newer language such as Japanese is refused | `livekit-plugins-assemblyai` **1.9.1 and earlier** send `assemblyai-tts-1` unless you set `model`. Pass `model="assemblyai-tts-1-1"` |
-| Spaces between characters in Japanese, Chinese or Cantonese transcripts (`こ ん に ち は`) | Plugin **1.9.1 and earlier** put a space after every word-boundary entry, and these languages get one entry per character. Set `word_timestamps=False` on `assemblyai.TTS`. Korean isn't affected |
+| TTS runs on the older `assemblyai-tts-1`, or a newer language such as Japanese is refused | `livekit-plugins-assemblyai` **1.9.1 and earlier** send `assemblyai-tts-1` unless you set `model`. Pass `model="assemblyai-tts-1-1"`, or use **1.9.2+**, where it is the default |
+| Spaces between characters in Japanese, Chinese or Cantonese transcripts (`こ ん に ち は`) | Plugin **1.9.1 and earlier** put a space after every word-boundary entry, and these languages get one entry per character. Use **1.9.2+**, which fixes it, or set `word_timestamps=False` on `assemblyai.TTS`. Korean isn't affected |
 | Want faster barge-in / TTFT | Lower `interruption_delay` (default `500` → 756ms effective); `interruption_delay=0` → 256ms effective first partial (the server adds a fixed 256ms) |
 | `mode`, `voice_focus`, `previous_context_n_turns` changed via `update_options()` | Connect-time only in the plugin; set them on `assemblyai.STT(...)` |
 

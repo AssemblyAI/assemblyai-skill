@@ -135,7 +135,7 @@ For realtime/streaming STT, use `speech_model: "universal-3-6-pro"` by default. 
 
 **Use `assemblyai-tts-1-1`.** It launched Dec 9, 2026, is the default in every language, and speaks 25 languages. `assemblyai-tts-1` is the legacy model: six languages (English, Spanish, German, French, Italian, Portuguese), used only when you name it.
 
-- **Model:** leave `model_id` out, or set it to `assemblyai-tts-1-1`. In LiveKit, always set `model`, because plugin 1.9.1 and earlier send the legacy model.
+- **Model:** leave `model_id` out, or set it to `assemblyai-tts-1-1`. In LiveKit, set `model`: without it, plugin 1.9.1 and earlier send the legacy model.
 - **Voice:** name it with `voice_id`. `aai-montgomery` is the recommended English voice. For another language, use a voice recorded in it.
 - **Language:** set `language` to the full English name of the text's language (`japanese`, not `ja`). The API doesn't detect it.
 - **Which interface:** WebSocket `/v1/ws` for voice agents and text streamed from an LLM, `POST /v1/speech` for a complete text.
@@ -267,7 +267,7 @@ See `references/llm-gateway.md` for models, tool calling, structured outputs, an
 |--------|---------|
 | LiveKit model and version | `assemblyai.STT(model="universal-3-6-pro", ...)`: the param is `model`, not `speech_model`. Needs `livekit-agents`/`livekit-plugins-assemblyai` **1.8.0+**; the Python plugin defaults to `universal-3-6-pro` from **1.8.4**. LiveKit Inference (`stt="assemblyai/universal-3-6-pro"`) needs **1.8.3+** |
 | LiveKit turn silence | Unless you set `mode`, the plugin sends `min_turn_silence=100` and, when you leave `max_turn_silence` unset, sends `max_turn_silence` equal to `min_turn_silence` (so 100ms/100ms). In STT turn-detection mode pass `mode="balanced"` or set both silences explicitly. Use `turn_handling=TurnHandlingOptions(turn_detection="stt", endpointing={"min_delay": 0})` and match Silero `activation_threshold` to AssemblyAI `vad_threshold` (0.3) |
-| LiveKit TTS plugin defaults to TTS 1 | `livekit-plugins-assemblyai` **1.9.1 and earlier** send `assemblyai-tts-1` unless `model` is set. Always pass `assemblyai.TTS(model="assemblyai-tts-1-1", voice="aai-montgomery")`. Needs plugin **1.8.9+** |
+| LiveKit TTS plugin version | `assemblyai.TTS` needs `livekit-plugins-assemblyai` **1.8.9+**. Use **1.9.2+** for new projects: it runs `assemblyai-tts-1-1` by default. **1.9.1 and earlier** send `assemblyai-tts-1` unless `model` is set, so pass `assemblyai.TTS(model="assemblyai-tts-1-1", voice="aai-montgomery")`, which is right on every version. Don't upgrade an existing 1.8.9+ project just to add TTS |
 | Pipecat model and version | `AssemblyAISTTService(settings=AssemblyAISTTService.Settings(model="universal-3-6-pro", ...))`. Needs `pipecat-ai` **1.9.0+**, and the service still defaults to `universal-3-5-pro`. `connection_params=AssemblyAIConnectionParams(...)` is **deprecated** and can't carry `mode`, `voice_focus`, `language_codes`, or `agent_context` |
 | Pipecat TTS languages | `AssemblyAITTSService` needs `pipecat-ai` **1.15.0+** and runs on `assemblyai-tts-1-1` by default. On **1.18.0 and earlier**, pass the 19 newer languages by full English name (`language="japanese"`), not `Language.JA` or `"ja"` |
 | Pipecat turn control | `vad_force_turn_endpoint=True` (default) lets Pipecat's VAD end turns and forces `max_turn_silence` equal to `min_turn_silence`. `False` hands turn detection to AssemblyAI; then set `mode` or the silences. `prompt` and `keyterms_prompt` can be combined on U3 Pro models |

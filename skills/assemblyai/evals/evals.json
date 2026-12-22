@@ -189,7 +189,7 @@
       "expected_output": "assemblyai.TTS(model=\"assemblyai-tts-1-1\", voice=\"aai-montgomery\") passed to AgentSession as tts.",
       "files": [],
       "assertions": [
-        {"text": "Passes model=\"assemblyai-tts-1-1\" to assemblyai.TTS explicitly", "type": "semantic"},
+        {"text": "Runs on assemblyai-tts-1-1: passes model=\"assemblyai-tts-1-1\" to assemblyai.TTS, or leaves model out only when it requires livekit-plugins-assemblyai 1.9.2 or newer", "type": "semantic"},
         {"text": "Names the voice with the plugin's voice parameter as an aai- slug", "type": "semantic"},
         {"text": "Passes the TTS to AgentSession(tts=...)", "type": "semantic"},
         {"text": "If it pins livekit-plugins-assemblyai, pins 1.8.9 or newer", "type": "semantic"}
