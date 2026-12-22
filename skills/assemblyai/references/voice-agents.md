@@ -148,12 +148,12 @@ tts = assemblyai.TTS(
 japanese_tts = assemblyai.TTS(
     model="assemblyai-tts-1-1",
     voice="aai-kanon",
-    language="ja",
+    language="japanese",
 )
 ```
 
 - The parameter is `voice` here, not the API's `voice_id`. Always name one: the plugin's own default can change between releases.
-- `language` takes a code (`"es"`) or an English name (`"spanish"`). On plugin **1.9.1 and earlier**, pass names for `"cantonese"`, `"norwegian"` and `"hebrew"`: some of their codes aren't converted, and `zh-HK` is read as Mandarin.
+- `language` takes an English name (`"spanish"`) or a code (`"es"`). Prefer the name, which is what the API itself takes. On plugin **1.9.1 and earlier**, pass names for `"cantonese"`, `"norwegian"` and `"hebrew"`: some of their codes aren't converted, and `zh-HK` is read as Mandarin.
 - On plugin **1.9.1 and earlier**, also set `word_timestamps=False` for Japanese, Chinese and Cantonese (see the pitfalls below).
 - A cloned voice that is ready only on TTS 1 needs `model="assemblyai-tts-1"`. On TTS 1.1 it is refused with `voice_not_paired`.
 - Call `tts.prewarm()` when the call starts, so the first reply doesn't wait for the connection.
