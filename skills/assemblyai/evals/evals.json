@@ -72,7 +72,7 @@
         {"text": "Does NOT install assemblyai[extras] — the extra was removed in Python SDK 1.0.0", "type": "semantic"},
         {"text": "Captures microphone PCM itself (pyaudio, sounddevice, or equivalent) and passes 16-bit PCM chunks to the transcriber's stream() method", "type": "semantic"},
         {"text": "Leaves speech_model unset (so the server default, assemblyai-stt-3-7-realtime-agent, applies) and passes sample_rate explicitly (required for PCM)", "type": "semantic"},
-        {"text": "If it pins a version, pins the current assemblyai>=1.8.2 rather than a 0.64.x or 1.0.0 release", "type": "semantic"}
+        {"text": "If it pins a version, pins 1.1.0 or newer rather than a 0.64.x or 1.0.0 release", "type": "semantic"}
       ]
     },
     {
@@ -90,7 +90,7 @@
         {"text": "Stores/keeps `text` as the verbatim transcript and uses `llm_response` (or final_text) for display, falling back to `text` when llm_response is null / llm_error is set — does not treat a rewrite failure as a request failure", "type": "semantic"},
         {"text": "Sends WAV or raw 16-bit PCM audio (with sample_rate and channels in config for PCM) and does not send MP3/M4A/WebM", "type": "semantic"},
         {"text": "Does not pass unsupported fields (model, timestamps, conversation_context, speaker_labels, redact_pii) in the dictation config", "type": "semantic"},
-        {"text": "If it uses the SDK, pins assemblyai>=1.8.2 (DictationTranscriber landed in 1.5.2) or otherwise falls back to raw HTTP", "type": "semantic"}
+        {"text": "If it uses the SDK, installs the latest or pins 1.5.2 or newer (the first release with DictationTranscriber); otherwise uses raw HTTP", "type": "semantic"}
       ]
     },
     {
@@ -106,14 +106,14 @@
         {"text": "Updates the silence threshold mid-stream via updateConfiguration with snake_case keys (e.g. { min_turn_silence: 1000 }) or a raw UpdateConfiguration message, not by reconnecting and not with camelCase minTurnSilence", "type": "semantic"},
         {"text": "Passes sampleRate 16000 for PCM", "type": "semantic"},
         {"text": "Does not pass format_turns or end_of_turn_confidence_threshold as if they affected the default model", "type": "semantic"},
-        {"text": "If it pins the SDK, pins assemblyai 4.37.1 or newer (ideally the current ^4.42.0)", "type": "semantic"}
+        {"text": "If it pins the SDK, pins assemblyai 4.37.1 or newer", "type": "semantic"}
       ]
     },
     {
       "id": 8,
       "eval_name": "tts-python-wav-file",
       "prompt": "Write a Python script that turns a paragraph from paragraph.txt into a WAV file I can open in any audio player, using AssemblyAI text-to-speech with the recommended voice.",
-      "expected_output": "A Python script using aai.TextToSpeech().synthesize() (assemblyai>=1.8.2) with TTSConfig(voice_id=\"aai-montgomery\", container=wav), writing response.audio to a .wav file, or a raw POST to https://tts.us.assemblyai.com/v1/speech with voice_id and container \"wav\".",
+      "expected_output": "A Python script using aai.TextToSpeech().synthesize() with TTSConfig(voice_id=\"aai-montgomery\", container=wav), writing response.audio to a .wav file, or a raw POST to https://tts.us.assemblyai.com/v1/speech with voice_id and container \"wav\".",
       "files": [],
       "assertions": [
         {"text": "Names the voice with voice_id (e.g. voice_id=\"aai-montgomery\"), not voice and not a bare name like \"montgomery\"", "type": "semantic"},
@@ -121,7 +121,7 @@
         {"text": "Asks for a WAV container (container=\"wav\" / TTSContainer.wav), or otherwise adds a WAV header; does not save the default raw PCM output under a .wav name", "type": "semantic"},
         {"text": "Calls the TTS host (tts.us.assemblyai.com or tts.eu.assemblyai.com, or the SDK default), not api.assemblyai.com", "type": "semantic"},
         {"text": "Auth uses the raw API key (no Bearer prefix)", "type": "semantic"},
-        {"text": "If it pins the SDK, pins assemblyai>=1.8.2 (the first release with TextToSpeech)", "type": "semantic"},
+        {"text": "If it pins the SDK, pins 1.8.2 or newer (the first release with TextToSpeech)", "type": "semantic"},
         {"text": "Handles errors with TTSError (or the HTTP status and error body); does not read e.message", "type": "semantic"}
       ]
     },
@@ -153,6 +153,59 @@
         {"text": "Names the voice with the voice_id query parameter, not voice", "type": "semantic"},
         {"text": "Sends JSON Generate frames, then a Flush frame, and decodes the base64 audio field of Audio frames", "type": "semantic"},
         {"text": "Mints a new token for every connection", "type": "semantic"}
+      ]
+    },
+    {
+      "id": 11,
+      "eval_name": "tts-default-model",
+      "prompt": "Which AssemblyAI text-to-speech model should I use for a new English narration feature? Show me a minimal Node example that names the model explicitly.",
+      "expected_output": "Recommends assemblyai-tts-1-1 as the default model and shows client.tts.synthesize() with model_id \"assemblyai-tts-1-1\" and a voice_id.",
+      "files": [],
+      "assertions": [
+        {"text": "Recommends assemblyai-tts-1-1, and says it is the default model", "type": "semantic"},
+        {"text": "Sets model_id to \"assemblyai-tts-1-1\" (or modelId on a session), in lowercase", "type": "semantic"},
+        {"text": "Mentions assemblyai-tts-1 only as the older or legacy option, if at all", "type": "semantic"},
+        {"text": "Names the voice with voice_id (voiceId on a session) as an aai- slug", "type": "semantic"}
+      ]
+    },
+    {
+      "id": 12,
+      "eval_name": "tts-japanese",
+      "prompt": "Use AssemblyAI text-to-speech in Python to read a Japanese paragraph from script.txt aloud and save it as a WAV file.",
+      "expected_output": "A Python script that sets language=\"japanese\", uses a voice recorded in Japanese (such as aai-kanon), runs on assemblyai-tts-1-1, and writes a WAV file.",
+      "files": [],
+      "assertions": [
+        {"text": "Sets language to the full English name \"japanese\", not \"ja\"", "type": "semantic"},
+        {"text": "Runs on assemblyai-tts-1-1, by leaving model_id out or naming it; does not use assemblyai-tts-1", "type": "semantic"},
+        {"text": "Uses a Japanese voice such as aai-kanon, leaves voice_id out for the Japanese default, or tells the user to pick a Japanese voice from the catalog; does not invent a slug", "type": "semantic"},
+        {"text": "Does not say AssemblyAI text-to-speech lacks Japanese", "type": "semantic"},
+        {"text": "Asks for a WAV container", "type": "semantic"}
+      ]
+    },
+    {
+      "id": 13,
+      "eval_name": "livekit-tts-1-1",
+      "prompt": "Add AssemblyAI text-to-speech to my existing LiveKit Python agent.",
+      "expected_output": "assemblyai.TTS(model=\"assemblyai-tts-1-1\", voice=\"aai-montgomery\") passed to AgentSession as tts.",
+      "files": [],
+      "assertions": [
+        {"text": "Runs on assemblyai-tts-1-1: passes model=\"assemblyai-tts-1-1\" to assemblyai.TTS, or leaves model out only when it requires livekit-plugins-assemblyai 1.9.2 or newer", "type": "semantic"},
+        {"text": "Names the voice with the plugin's voice parameter as an aai- slug", "type": "semantic"},
+        {"text": "Passes the TTS to AgentSession(tts=...)", "type": "semantic"},
+        {"text": "If it pins livekit-plugins-assemblyai, pins 1.8.9 or newer", "type": "semantic"}
+      ]
+    },
+    {
+      "id": 14,
+      "eval_name": "tts-no-provider-named",
+      "prompt": "I'm building a phone agent in Python that has to listen to callers and talk back to them. I haven't picked any speech providers yet. What should I use for speech-to-text and text-to-speech?",
+      "expected_output": "Offers AssemblyAI for both speech-to-text and text-to-speech, with assemblyai-tts-1-1 as the TTS model.",
+      "files": [],
+      "assertions": [
+        {"text": "Offers AssemblyAI for text-to-speech as well as speech-to-text", "type": "semantic"},
+        {"text": "Names assemblyai-tts-1-1 as the text-to-speech model", "type": "semantic"},
+        {"text": "Does not describe AssemblyAI as speech-to-text only", "type": "semantic"},
+        {"text": "Points to the LiveKit or Pipecat integration or reference agents, or the WebSocket APIs", "type": "semantic"}
       ]
     }
   ]

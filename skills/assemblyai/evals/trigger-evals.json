@@ -1,0 +1,5 @@
+[
+  {"query": "Add spoken replies to my app", "should_trigger": true},
+  {"query": "My current TTS doesn't support Cantonese", "should_trigger": true},
+  {"query": "Fix my ElevenLabs streaming code", "should_trigger": false}
+]

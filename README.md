@@ -1,12 +1,13 @@
 # AssemblyAI Skill for AI Coding Agents
 
-A skill that gives AI coding agents accurate, up-to-date knowledge of AssemblyAI's speech-to-text APIs, SDKs, and voice agent integrations. Install with `npx skills add AssemblyAI/assemblyai-skill` — works with Claude Code, Cursor, Copilot, Codex, and [60+ other coding agents](https://github.com/vercel-labs/skills).
+A skill that gives AI coding agents accurate, up-to-date knowledge of AssemblyAI's voice AI platform: speech-to-text, text-to-speech, the LLM Gateway, SDKs, and voice agent integrations. Install with `npx skills add AssemblyAI/assemblyai-skill` — works with Claude Code, Cursor, Copilot, Codex, and [60+ other coding agents](https://github.com/vercel-labs/skills).
 
 ## Why a skill?
 
 LLM training data contains outdated AssemblyAI patterns — deprecated LeMUR API calls, discontinued SDK usage, wrong auth headers, and no knowledge of newer features like the LLM Gateway, streaming v3, or voice agent framework integrations. This skill corrects those mistakes and adds coverage for the full current API surface.
 
 **Without the skill**, coding agents will:
+- Say AssemblyAI only does speech-to-text, and send you elsewhere for text-to-speech
 - Use the deprecated LeMUR API instead of the LLM Gateway
 - Use `Authorization: Bearer KEY` instead of `Authorization: KEY`
 - Use `word_boost` instead of `keyterms_prompt`
@@ -23,12 +24,12 @@ LLM training data contains outdated AssemblyAI patterns — deprecated LeMUR API
 | **Pre-recorded transcription** | AssemblyAI-STT-3.7 by default (no model pinning), Universal-2 fallback for language detection, prompting, deprecated models |
 | **Streaming STT** | AssemblyAI-STT-3.7 realtime models by default (32 languages, `mode` presets, context carryover, voice focus, streaming diarization with mid-session speaker revisions), v3 protocol, v2 legacy, Whisper Streaming, temp tokens, error codes |
 | **Dictation API** | Verbatim transcript + LLM-cleaned rewrite in one call, `llm_instruction`, `stt_prompt`/`keyterms_prompt`, upload-while-recording, pre-warming, error shapes, SDK availability |
-| **Voice agents** | LiveKit and Pipecat integrations with links to their reference agents (AssemblyAI-STT-3.7-Realtime-Agent version floors and plugin defaults), telephony paths, turn detection, silence tuning, latency optimization |
+| **Voice agents** | LiveKit and Pipecat integrations for both speech-to-text and text-to-speech, with links to their reference agents (AssemblyAI-STT-3.7-Realtime-Agent version floors and plugin defaults), telephony paths, turn detection, silence tuning, latency optimization |
 | **LLM Gateway** | Chat completions, tool calling, agentic workflows, structured output caveats, full model list |
 | **Audio intelligence** | PII redaction, diarization, summarization, sentiment, entity detection, content safety, chapters |
 | **Speech understanding** | Translation, speaker identification, custom formatting |
-| **Text-to-Speech (TTS)** | Ultra-realistic speech synthesis (REST `/v1/speech` and real-time WebSocket `/v1/ws`), built-in and catalog voices, chunked audio streaming, token minting, Python (`assemblyai>=1.8.2`) & Node (`assemblyai@^4.42.0`) SDK surface |
-| **SDKs** | Current Python (`1.8.2`) and JS/TS (`4.42.0`) patterns, the 0.x→1.x Python migration, registry-lag caveats, Ruby status, discontinued SDK warnings |
+| **Text-to-Speech (TTS)** | `assemblyai-tts-1-1` in 25 languages, voice cloning, ultra-realistic speech synthesis (REST `/v1/speech` and real-time WebSocket `/v1/ws`), built-in and catalog voices, chunked audio streaming, token minting, Python (`1.8.2`+) & Node (`4.42.0`+) SDK surface |
+| **SDKs** | Current Python (1.x) and JS/TS (4.x) patterns, the 0.x→1.x Python migration, registry-lag caveats, Ruby status, discontinued SDK warnings |
 | **API reference** | Full parameter list, export endpoints, webhooks, custom spelling, multichannel, code switching |
 
 ## Installation
@@ -85,6 +86,7 @@ skills/
         ├── js-sdk.md                 # JS/TS SDK patterns
         ├── streaming.md              # Streaming STT protocol details
         ├── dictation.md              # Dictation API: transcript + rewrite
+        ├── text-to-speech.md         # Text-to-Speech API: models, voices, languages
         ├── voice-agents.md           # LiveKit, Pipecat integrations
         ├── llm-gateway.md            # LLM Gateway models and usage
         ├── speech-understanding.md   # Translation, speaker ID, formatting

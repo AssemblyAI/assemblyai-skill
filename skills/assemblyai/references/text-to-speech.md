@@ -74,17 +74,50 @@ curl "https://token.assemblyai.com/v1/token?product=tts&expires_in_seconds=60" \
 
 ---
 
+## Models
+
+**Use `assemblyai-tts-1-1`.** It is the default model in every language, so you can leave `model_id` out.
+
+| `model_id` | Languages | Use it for |
+|------------|-----------|------------|
+| `assemblyai-tts-1-1` (default, launched Dec 9, 2026) | 25 | Everything, unless you need the older model |
+| `assemblyai-tts-1` (legacy, opt-in) | 6: English, Spanish, German, French, Italian, Portuguese | Keeping existing output on the older model, or a cloned voice that is ready only on it |
+
+Write model names in lowercase. Both models run on both data zones and take the same parameters. The model that spoke is in the `X-TTS-Model` response header, or `Begin.configuration.model` on a WebSocket session.
+
+**Voices and models:** catalog voices recorded in one of the first six languages speak on both models. Voices recorded in one of the other 19 speak **only on `assemblyai-tts-1-1`**. Naming `assemblyai-tts-1` with a language or voice it doesn't support is refused:
+
+| With `model_id` set to `assemblyai-tts-1` | Refused with |
+|-------------------------------------------|--------------|
+| `language` is one of the other 19 | `model_not_found` |
+| A voice recorded in one of the other 19, with `language` set to one of the six | `voice_not_paired` |
+| The same voice, with `language` left out | `model_not_found` |
+| The default voice of one of the other 19, with `language` left out or set to one of the six | `invalid_request` |
+
+The fix is the same each time: leave `model_id` out. A cloned voice is also refused with `voice_not_paired` on a model it isn't ready on.
+
+---
+
 ## Voices
 
 Name every voice with `voice_id`. **Use `aai-montgomery` as the recommended voice** (American English, from the voice catalog; the dashboard's default). Leave `voice_id` out for the language's default voice.
 
-### Built-in Voices
+### Voices to Start With
 
-Eleven AssemblyAI voices are built into the model: `aai-jane`, `aai-alba`, `aai-anna`, `aai-charles`, `aai-eve`, `aai-george`, `aai-jean`, `aai-mary`, `aai-michael`, `aai-paul` and `aai-vera`. They speak English by default, and any of the six languages when you set `language`.
+In the order the catalog recommends them:
+
+- **American English:** `aai-montgomery`, `aai-selena`, `aai-charlotte`, `aai-arno`
+- **British English:** `aai-hoyt`, `aai-nancy`
+- **Irish English:** `aai-brayden`
+- **Spanish:** `aai-antonioluis`, `aai-joseadrian`, `aai-malvina`
+- **German:** `aai-gunther`, `aai-horstpeter`
+- **French:** `aai-leonce`
+
+For any other language, start with its default voice in [Languages](#languages).
 
 ### Voice Catalog
 
-Beyond the built-ins, the voice catalog has library voices named by the same `aai-` slug pattern, such as `aai-montgomery` and `aai-sara` (American English), `aai-lola` (British English), `aai-giovanni` (Italian), `aai-rafael` (Spanish) and `aai-estelle` (French). Browse them, with descriptions and samples, in the dashboard's Voice Library, or list them with `GET https://tts.us.assemblyai.com/v1/voices?scope=public` (same `Authorization` header). Without `scope`, the listing returns only your own cloned voices (`scope=owned`). The public catalog has thousands of voices, so the response is paginated: `{voices, has_more, next_cursor, total_count}`; pass `cursor=<next_cursor>` while `has_more` is true. Each entry has `slug`, `name`, `language`, `description` and `tags`. A catalog voice speaks its own language unless `language` is set. Do not guess slugs: an unknown one is refused with `voice_not_found`.
+The voice catalog has thousands of library voices across the 25 languages, named by the same `aai-` slug pattern, such as `aai-montgomery` and `aai-sara` (American English), `aai-lola` (British English), `aai-giovanni` (Italian), `aai-rafael` (Spanish) and `aai-estelle` (French). Browse them, with descriptions and samples, in the dashboard's Voice Library, or list them with `GET https://tts.us.assemblyai.com/v1/voices?scope=public` (same `Authorization` header). Without `scope`, the listing returns only your own cloned voices (`scope=owned`). The response is paginated: `{voices, has_more, next_cursor, total_count}`; pass `cursor=<next_cursor>` while `has_more` is true. Each entry has `slug`, `name`, `language`, `description` and `tags`. A catalog voice speaks its own language unless `language` is set. Do not guess slugs: an unknown one is refused with `voice_not_found`.
 
 ### Cloned Voices
 
@@ -92,7 +125,37 @@ Cloned voices are created in the AssemblyAI dashboard and named by their ID (a U
 
 ### Languages
 
-`language` takes the full English name: `english` (default), `spanish`, `german`, `italian`, `portuguese` or `french`. Case-insensitive. The API does not detect the language of the text: set `language` to match it.
+`language` takes the full English name (`spanish`), not a code (`es`), in any letter case. The speech-to-text APIs take codes, so don't reuse those values here. Left out, it is the voice's own language, or English when no voice is named. The API does not detect the language of the text: set `language` to match it.
+
+| Language | `language` value | Default voice | Models |
+|----------|------------------|---------------|--------|
+| English | `english` | `aai-montgomery` | 1.1 and 1 |
+| Spanish | `spanish` | `aai-antonioluis` | 1.1 and 1 |
+| German | `german` | `aai-magdalena` | 1.1 and 1 |
+| Italian | `italian` | `aai-giada` | 1.1 and 1 |
+| Portuguese | `portuguese` | `aai-nelson` | 1.1 and 1 |
+| French | `french` | `aai-donatien` | 1.1 and 1 |
+| Afrikaans | `afrikaans` | `aai-marlize` | 1.1 only |
+| Arabic | `arabic` | `aai-yasser` | 1.1 only |
+| Cantonese | `cantonese` | `aai-heitung` | 1.1 only |
+| Catalan | `catalan` | `aai-javierfernando` | 1.1 only |
+| Chinese (Mandarin) | `chinese` | `aai-hongbin` | 1.1 only |
+| Danish | `danish` | `aai-orla` | 1.1 only |
+| Dutch | `dutch` | `aai-corne` | 1.1 only |
+| Finnish | `finnish` | `aai-soile` | 1.1 only |
+| Hebrew | `hebrew` | `aai-oz` | 1.1 only |
+| Hindi | `hindi` | `aai-shubham` | 1.1 only |
+| Japanese | `japanese` | `aai-kanon` | 1.1 only |
+| Korean | `korean` | `aai-hyerim` | 1.1 only |
+| Norwegian (Bokmål) | `norwegian` | `aai-espen` | 1.1 only |
+| Romanian | `romanian` | `aai-ina` | 1.1 only |
+| Russian | `russian` | `aai-kliment` | 1.1 only |
+| Swedish | `swedish` | `aai-mauritz` | 1.1 only |
+| Turkish | `turkish` | `aai-egemen` | 1.1 only |
+| Urdu | `urdu` | `aai-dua` | 1.1 only |
+| Vietnamese | `vietnamese` | `aai-tuan` | 1.1 only |
+
+The default voice speaks when `voice_id` is left out. Defaults may change, so name a voice to keep it. A voice usually sounds best in the language it was recorded in.
 
 > **Crucial Rule:** Always specify the voice with `voice_id` (e.g. `voice_id="aai-montgomery"`). The `voice` parameter is retired. The HTTP API refuses it with `422 invalid_parameter`, the WebSocket closes `3006`, and `TTSConfig` raises a validation error. A bare name in `voice_id` (`voice_id="montgomery"`) is read as one of your own voices' slugs and refused with `voice_not_found`.
 
@@ -105,10 +168,10 @@ Send a JSON object with the following fields:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `text` | string | **Required** | The text to speak, 1 to 5,000 characters. |
-| `voice_id` | string | The language's default voice | Voice identifier: a library slug (`"aai-alba"`) or a cloned voice's ID or slug. |
+| `voice_id` | string | The language's default voice | Voice identifier: a library slug (`"aai-montgomery"`) or a cloned voice's ID or slug. |
 | `stream` | boolean | `true` | `true` streams the audio as it is generated; `false` buffers it until complete. |
-| `language` | string | `english` (a cloned or catalog voice: its own) | `english`, `spanish`, `german`, `french`, `italian`, `portuguese` (case-insensitive). |
-| `model_id` | string | The language's default model | Such as `assemblyai-tts-1`. |
+| `language` | string | The voice's own language, or `english` with no voice | Full English name, case-insensitive. One of 25; see [Languages](#languages). |
+| `model_id` | string | `assemblyai-tts-1-1` in every language | See [Models](#models). `assemblyai-tts-1` is the legacy opt-in. |
 | `sample_rate` | integer | `24000` | Output rate in Hz: `8000`, `16000`, `22050`, `24000`, `44100`, `48000`. |
 | `encoding` | string | `"pcm_s16le"` | Codec: `"pcm_s16le"` (16-bit linear PCM), `"pcm_mulaw"` / `"mulaw"` (8-bit G.711 μ-law), `"pcm_alaw"` / `"alaw"` (8-bit G.711 A-law), or `"mp3"`. Opus, AAC and FLAC are refused. |
 | `container` | string | `"raw"` | `"raw"` (headerless audio bytes) or `"wav"`. `wav` needs a `pcm_*` encoding (not MP3). |
@@ -140,7 +203,7 @@ On a `200 OK` response, metadata is returned in response headers:
 |--------|-------------|
 | `X-Request-Id` | Unique ID for support and diagnostics. |
 | `X-TTS-Region` | Region that synthesized the audio (e.g. `us-east-1`). |
-| `X-TTS-Model` | Model used (e.g. `assemblyai-tts-1`). |
+| `X-TTS-Model` | Model used (e.g. `assemblyai-tts-1-1`). |
 | `X-TTS-Voice-Id` | Active voice ID. |
 | `X-TTS-Voice-Expires-At` | A cloned voice's expiry, in Unix seconds. |
 | `X-TTS-Language` | Language used (e.g. `english`). |
@@ -157,7 +220,7 @@ On a `200 OK` response, metadata is returned in response headers:
 
 ## WebSocket Protocol
 
-Connect to `wss://tts.us.assemblyai.com/v1/ws` with these query parameters (all optional): `voice_id` (leave it out for the language's default voice), `model_id`, `language`, `sample_rate`, `encoding` (`pcm_s16le`, `pcm_mulaw`, `pcm_alaw`; no MP3 or WAV on the WebSocket), `word_boundaries` (default `true`), `inactivity_timeout` (`5`–`120` seconds, default `120`), `extend_biometric_consent`, and `token`.
+Connect to `wss://tts.us.assemblyai.com/v1/ws` with these query parameters (all optional): `voice_id` (leave it out for the language's default voice), `model_id` (default `assemblyai-tts-1-1`), `language`, `sample_rate`, `encoding` (`pcm_s16le`, `pcm_mulaw`, `pcm_alaw`; no MP3 or WAV on the WebSocket), `word_boundaries` (default `true`), `inactivity_timeout` (`5`–`120` seconds, default `120`), `extend_biometric_consent`, and `token`.
 
 The socket opens before the server checks the credential and parameters: a failed check arrives as an `Error` frame and a close, and `Begin` arrives only once every check passes. Handle `Error` from the start, and send frames after `Begin`.
 
@@ -196,7 +259,7 @@ The socket opens before the server checks the credential and parameters: a faile
 - `3010`: input sent too fast.
 - `3011`: audio not read fast enough.
 - `3012`: voice not found, expired or blocked.
-- `3014`: cloned voice not paired with the model, or `model_id` names a retired model (`model_retired`).
+- `3014`: voice not paired with the model (`voice_not_paired`), or `model_id` names a retired model (`model_retired`).
 
 Every close the server initiates is preceded by an `Error` frame: branch on its `error_type` and `retryable`. Closes from the WebSocket layer carry none: `1009` (message over 1 MiB), the keepalive `1011`, `1002` (protocol error), `1006` (connection dropped) and `1007` (text not UTF-8). Retry `1011`, `1012`, `3005` and `3009` with exponential backoff, waiting at least `retry_after_seconds` when set.
 
@@ -225,11 +288,12 @@ The US and EU hosts count separately. Keep one socket open for many requests rat
 curl https://tts.us.assemblyai.com/v1/openai/audio/speech \
   -H "Authorization: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model": "assemblyai-tts-en", "voice": "aai-montgomery", "input": "Hello from AssemblyAI.", "response_format": "wav"}' \
+  -d '{"model": "assemblyai-tts-1-1", "voice": "aai-montgomery", "input": "Hello from AssemblyAI.", "response_format": "wav"}' \
   --output hello.wav
 ```
 
-- `model`: `assemblyai-tts-<code>` (`en`, `es`, `de`, `it`, `pt`, `fr`) picks the language's default model and the language.
+- `model` (required): `assemblyai-tts-1-1`, or `assemblyai-tts-1` for the legacy model. It sets no language. OpenAI's own names, such as `tts-1`, are refused with `model_not_found`.
+- `language`: an AssemblyAI extension in the request body, as a name (`spanish`) or code (`es`). In the OpenAI Python SDK, pass `extra_body={"language": "es"}`. Left out, it is the language of the voice you named, else English.
 - `voice`: an AssemblyAI slug (`aai-montgomery`), a voice ID, or an OpenAI voice name (`alloy`, `nova`, `shimmer`, …), which stands for the language's default voice.
 - `response_format`: `mp3` (default), `pcm`, `wav`, `mulaw` or `alaw`. `speed` must be `1`.
 
@@ -237,7 +301,7 @@ For LiveKit or Pipecat voice agents, start from the reference agents in `referen
 
 ---
 
-## Python SDK Reference (`assemblyai>=1.8.2`)
+## Python SDK Reference (1.8.2+)
 
 Requests go to `aai.settings.tts_base_url` (`https://tts.us.assemblyai.com` by default; set `https://tts.eu.assemblyai.com` for the EU zone). The key comes from `aai.settings.api_key`, or pass it per client: `aai.TextToSpeech(api_key=...)`, `aai.TTSSession(config, api_key=...)`.
 
@@ -280,7 +344,7 @@ aai.settings.api_key = "YOUR_API_KEY"
 tts = aai.TextToSpeech()
 
 config = aai.TTSConfig(
-    voice_id="aai-michael",
+    voice_id="aai-montgomery",
     encoding=aai.TTSEncoding.pcm_mulaw,
     sample_rate=8000,
 )
@@ -299,7 +363,7 @@ import assemblyai as aai
 
 aai.settings.api_key = "YOUR_API_KEY"
 
-with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-alba")) as session:
+with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
     # speak() sends one text, flushes it, and yields its audio
     for chunk in session.speak("How can I assist you today?"):
         pass
@@ -362,7 +426,7 @@ asyncio.run(main())
 
 ---
 
-## JavaScript / Node.js SDK Reference (`assemblyai@^4.42.0`)
+## JavaScript / Node.js SDK Reference (4.42.0+)
 
 ```typescript
 import { AssemblyAI } from "assemblyai";
@@ -383,14 +447,14 @@ const response = await client.tts.synthesize({
 // 2. Streamed synthesis
 const stream = await client.tts.stream({
   text: "Streaming audio chunks directly.",
-  voice_id: "aai-alba"
+  voice_id: "aai-montgomery"
 });
 for await (const chunk of stream) {
   // stream chunk
 }
 
 // 3. WebSocket session (session params are camelCase)
-const session = client.tts.session({ voiceId: "aai-michael" });
+const session = client.tts.session({ voiceId: "aai-montgomery" });
 await session.connect();
 
 for await (const chunk of session.speak("WebSocket speech synthesis.")) {
@@ -464,6 +528,8 @@ A streamed response cut after its first audio raises `TTSError` with `status_cod
 |---------|--------------|-----|
 | Using `voice: "aai-montgomery"` | `422 invalid_parameter` (HTTP), close `3006` (WebSocket), validation error in `TTSConfig` | Use `voice_id="aai-montgomery"` (or `TTSConfig(voice_id=...)`) |
 | Using a bare voice name (`montgomery`) as `voice_id` | `voice_not_found` | Use the library slug, `aai-montgomery` |
+| `assemblyai-tts-1` with one of the 19 newer languages, or a voice recorded in one | `model_not_found`, `voice_not_paired` or `invalid_request` | Leave `model_id` out to run on `assemblyai-tts-1-1` |
+| A language code (`ja`) in `language` | Refused | Use the full English name, `japanese` |
 | Calling `https://api.assemblyai.com` for TTS | `404 Not Found` | Use the dedicated TTS host: `https://tts.us.assemblyai.com` |
 | Using a cloned voice on the other zone's host | `voice_not_found` | Call the host of the zone the voice was created in |
 | Setting `container="wav"` with `encoding="mp3"` | Rejected with validation error | WAV container is only supported for PCM and G.711 codecs |
