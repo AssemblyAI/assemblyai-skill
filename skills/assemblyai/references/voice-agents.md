@@ -21,7 +21,7 @@ Read the matching repo before building a LiveKit or Pipecat agent from scratch, 
 
 - LiveKit Python plugin: needs `livekit-agents` **1.8.12+**; default from **1.9.0** (1.8.12 and 1.8.13 default to `universal-3-6-pro`)
 - Pipecat: needs `pipecat-ai` **1.17.0+**, where it's also the default
-- LiveKit Node plugin (`@livekit/agents-plugin-assemblyai`): its default and the first release that accepts the 3.7 model aren't documented yet; set `model` explicitly and check `Begin.configuration.model`
+- LiveKit Node plugin (`@livekit/agents-plugin-assemblyai`): the option is `speechModel`, not `model`. It accepts the 3.7 model from **1.10.1** and defaults to it from **1.11.0** (1.10.1 defaults to `universal-3-5-pro`)
 
 The table below compares it with the deprecated Universal-Streaming models, which retire Feb 1, 2027 (`universal-3-6-pro` is still GA).
 
@@ -47,7 +47,7 @@ The table below compares it with the deprecated Universal-Streaming models, whic
 4. If not found: partial emitted, listening continues
 5. If silence reaches `max_turn_silence`: turn forced to end regardless
 
-API defaults come from `mode` (min/max turn silence): `min_latency` 128/640ms, `balanced` 128/1280ms (default), `max_accuracy` 512/2560ms (holds turns open longer so entities aren't split). See `streaming.md` → Turn Detection.
+API defaults come from `mode` (min/max turn silence): `min_latency` 128/640ms, `balanced` 128/1280ms (default), `max_accuracy` 512/1280ms (holds turns open longer so entities aren't split). On `assemblyai-stt-3-7-realtime`, `max_accuracy` is 512/2560ms. See `streaming.md` → Turn Detection.
 
 ## Silence Settings by Use Case
 

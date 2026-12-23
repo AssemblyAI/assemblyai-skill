@@ -41,7 +41,7 @@ Parameters below marked **U3.6/3.5 Pro** were documented for `universal-3-6-pro`
 | `redact_pii_sub` | Replacement scheme: `hash` (default — replaces with `#` chars) or `entity_name` (replaces with `[ENTITY_TYPE]`). |
 | `include_partial_turns` | Whether to include partial (non-final) turns. Defaults to `true` normally, but **`false` automatically** when `redact_pii` is `true` so unredacted text never reaches the client. |
 | `filter_profanity` | Filter profanity from transcripts (replaces with `***`). Default `false`. |
-| `interruption_delay` | **U3.6/3.5 Pro.** Integer milliseconds (0–1000). Default is **mode-dependent** (`min_latency` 0, `balanced`/`max_accuracy` 500), not a fixed value. How soon the first partial is emitted — lower = faster TTFT and earlier barge-in but more false interruptions; higher = more confident interruptions but slower partials. The server adds a **fixed 256ms** on top (`interruption_delay: 0` → 256ms effective, `500` → 756ms effective). |
+| `interruption_delay` | **3.7 Realtime-Agent and U3.6 Pro** (no effect on `assemblyai-stt-3-7-realtime`). Integer milliseconds (0–1000). Default is `0` in every `mode` on `assemblyai-stt-3-7-realtime-agent`, the default model. On `universal-3-6-pro` it depends on `mode` (`min_latency` 0, `balanced`/`max_accuracy` 500). How soon the first partial is emitted — lower = faster TTFT and earlier barge-in but more false interruptions; higher = more confident interruptions but slower partials. The server adds a **fixed 256ms** on top (`interruption_delay: 0` → 256ms effective, `500` → 756ms effective). |
 | `continuous_partials` | **U3.6/3.5 Pro.** Boolean, **default `true`** (changed June 2026). Controls mid-turn partial cadence during uninterrupted speech: ~**1s** when `true`, ~3s when `false`. Each partial covers the full turn transcript so far. The early partial (timed by `interruption_delay`) and pause partials are unaffected. Off by default when `speaker_labels` is enabled (so ~3s partials). No longer listed in the public API spec, but still accepted at connect time and by the SDKs/plugins. |
 | `agent_context` | **U3.6/3.5 Pro.** String (≤1750 chars per value). Your voice agent's most recent spoken reply (TTS text), used as context for the next user turn — see Context Carryover below. Set at connection time to seed an opening greeting, and/or update mid-stream via `UpdateConfiguration`. |
 | `previous_context_n_turns` | **U3.6/3.5 Pro.** Connect-time only. Integer, range 0–100 (server default currently `5`). **Not exposed by the Python/Node SDKs**; set it via the raw WebSocket URL, LiveKit, or Pipecat. Max number of prior conversation entries (finalized user transcripts plus any `agent_context` values) carried forward as context for each transcription. Set to `0` to disable automatic context carryover entirely. Most integrations leave this unset — see Context Carryover below. |
@@ -145,15 +145,17 @@ Leave `speech_model` out unless the user asks for a specific model. This list is
 
 ## Turn Detection
 
-### Universal-3.6 Pro / Universal-3.5 Pro
+### AssemblyAI-STT-3.7 realtime models / Universal-3.6 Pro
 
 Turn ends are **content-based**, not confidence-based. After `min_turn_silence` of silence the model checks whether the turn reads as complete (terminal punctuation `.` `?` `!`). If it does, the turn ends. If not, a pause partial is emitted and the turn stays open until `max_turn_silence` forces it to end. `end_of_turn_confidence_threshold` has **NO effect**. Defaults come from the `mode` preset; any explicit param overrides the preset:
 
 | `mode` | `min_turn_silence` | `max_turn_silence` | `interruption_delay` |
 |--------|-------------------:|-------------------:|---------------------:|
 | `min_latency` | 128ms | 640ms | 0 |
-| `balanced` (default) | 128ms | 1280ms | 500 |
-| `max_accuracy` | 512ms | 2560ms | 500 |
+| `balanced` (default) | 128ms | 1280ms | 0 (500 on `universal-3-6-pro`) |
+| `max_accuracy` | 512ms | 1280ms (2560ms on `assemblyai-stt-3-7-realtime`) | 0 (500 on `universal-3-6-pro`) |
+
+On `assemblyai-stt-3-7-realtime`, `interruption_delay` has no effect, and neither do `min_turn_silence` values below 320ms.
 
 `max_accuracy` holds turns open longer (higher `min_turn_silence`), so mid-entity pauses in phone numbers, addresses, or card numbers don't end the turn, trading latency for accuracy. All presets use `vad_threshold` 0.2 and a 60s max turn duration. With `speaker_labels` enabled, the diarization profile replaces the preset (640/768ms; see Streaming Diarization below). `min_turn_silence` is clamped to 50–10000ms.
 

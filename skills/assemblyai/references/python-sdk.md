@@ -253,7 +253,7 @@ for entity in transcript.entities:
 
 ### Chapters
 
-The top-level `auto_chapters=True` param is **deprecated**, and a request that sets it stays on the previous speech model. Speech Understanding `summarization` (see Summarization below) returns the same thing: ordered topic sections, each with `start`, `end`, a `headline`, and a summary.
+The top-level `auto_chapters=True` param is **deprecated**: a request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (see Summarization below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
 
 ### IAB Categories (Topic Detection)
 
@@ -281,7 +281,7 @@ for result in transcript.content_safety.results:
 
 ### Summarization
 
-The top-level `summarization=True` param is **deprecated**, and a request that sets it stays on the previous speech model. Use Speech Understanding summarization instead. Since 1.6.5 the SDK types it (`SummarizationRequest`, `SummarizationResponse`), so it goes through `TranscriptionConfig(speech_understanding=...)`:
+The top-level `summarization=True` param is **deprecated**: a request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding summarization instead. Since 1.6.5 the SDK types it (`SummarizationRequest`, `SummarizationResponse`), so it goes through `TranscriptionConfig(speech_understanding=...)`:
 
 ```python
 import assemblyai as aai
@@ -528,6 +528,7 @@ transcriber.warm()  # optional: pre-warm so transcribe() reuses the open connect
 result = transcriber.transcribe(
     "/path/to/local/recording.wav",
     config=aai.SyncTranscriptionConfig(
+        model="universal-3-6-pro",
         prompt="Customer voice message about an online order.",
         keyterms_prompt=["AssemblyAI"],
         timestamps=True,  # opt-in word-level start/end (ms)
@@ -536,7 +537,7 @@ result = transcriber.transcribe(
 print(result.text)
 ```
 
-Accepts a local file path, raw bytes, or a stream — **not a URL**. There is also `transcribe_async()` and `close()`, and `AsyncSyncTranscriber` (added in 1.0.0) for asyncio callers, with an awaitable `warm()`. The model defaults to `universal-3-5-pro` (the only sync model in the SDK). `SyncTranscriptionConfig` fields mirror the REST `config` part: `model`, `prompt`, `keyterms_prompt`, `conversation_context`, `language_codes`, `timestamps`, and `sample_rate`/`channels` for raw PCM. See `references/api-reference.md` §16 for limits and error codes.
+Accepts a local file path, raw bytes, or a stream — **not a URL**. There is also `transcribe_async()` and `close()`, and `AsyncSyncTranscriber` (added in 1.0.0) for asyncio callers, with an awaitable `warm()`. Set `model="universal-3-6-pro"` as a plain string (the `SyncSpeechModel` enum doesn't list it): when it's omitted, the SDK sends `universal-3-5-pro`, which is retired for Sync and routes to `universal-3-6-pro`. `SyncTranscriptionConfig` fields mirror the REST `config` part: `model`, `prompt`, `keyterms_prompt`, `conversation_context`, `language_codes`, `timestamps`, and `sample_rate`/`channels` for raw PCM. See `references/api-reference.md` §16 for limits and error codes.
 
 ---
 

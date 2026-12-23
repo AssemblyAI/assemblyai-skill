@@ -42,11 +42,11 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | `speaker_labels` | boolean | Enable speaker diarization. Default `false`. |
 | `sentiment_analysis` | boolean | Enable sentiment analysis on each sentence. Default `false`. |
 | `entity_detection` | boolean | Enable entity detection. Default `false`. |
-| `auto_chapters` | boolean | **Deprecated; don't use.** A request that sets it stays on the previous speech model. Use Speech Understanding `summarization` (topic sections with headlines and timestamps; see `speech-understanding.md`) instead. |
+| `auto_chapters` | boolean | **Deprecated; don't use.** A request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (topic sections with headlines and timestamps; see `speech-understanding.md`) instead. |
 | `iab_categories` | boolean | Enable IAB content category detection. Default `false`. |
 | `content_safety` | boolean | Enable content safety detection. Default `false`. |
 | `content_safety_confidence` | integer | Minimum confidence threshold (25-100) for content safety labels. |
-| `summarization` | boolean | **Deprecated; don't use.** A request that sets it stays on the previous speech model. Use Speech Understanding `summarization`/`action_items` (see `speech-understanding.md`) or the LLM Gateway instead. |
+| `summarization` | boolean | **Deprecated; don't use.** A request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization`/`action_items` (see `speech-understanding.md`) or the LLM Gateway instead. |
 | `summary_model` | string | **Deprecated.** Model for summarization. |
 | `summary_type` | string | **Deprecated.** Type of summary. |
 | `redact_pii` | boolean | Enable PII redaction. Default `false`. |
@@ -68,9 +68,9 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | `speech_understanding` | object | Enable Speech Understanding inline. Features nest under `speech_understanding.request` (the `request` wrapper is required): `translation`, `speaker_identification`, and/or `custom_formatting`. See `speech-understanding.md`. |
 | `speakers_expected` | integer | Hint for number of speakers (diarization). Deprecated in favor of `speaker_options`. |
 | `speaker_options` | object | Diarization options: `min_speakers_expected` (int, default 1), `max_speakers_expected` (int). |
-| `temperature` | float | 0–1. Controls randomness. Universal-3.5 Pro only. |
+| `temperature` | float | 0–1. Controls randomness. AssemblyAI-STT-3.7 only. |
 | `domain` | string | Domain-specific model variant. `"medical-v1"` enables Medical Mode (EN, ES, DE, FR). Supported on AssemblyAI-STT-3.7 and Universal-2. |
-| `remove_audio_tags` | string | Remove inline annotations from the transcript. `"all"` removes all (audio event markers and speaker cues); `"speaker"` removes only speaker cues while keeping other annotations. Universal-3.5 Pro only. |
+| `remove_audio_tags` | string | Remove inline annotations from the transcript. `"all"` removes all (audio event markers and speaker cues); `"speaker"` removes only speaker cues while keeping other annotations. AssemblyAI-STT-3.7 only. |
 | `language_codes` | array | Restrict transcription to known languages. On AssemblyAI-STT-3.7, any number of its languages (English not required; `["es"]` behaves like `language_code: "es"`). On Universal-2, at most two, one of them `"en"`. Can't be combined with `language_code` or `language_detection`. |
 | `audio_start_from` | integer | Start transcription from this time offset, in **milliseconds**. |
 | `audio_end_at` | integer | End transcription at this time offset, in **milliseconds**. |
@@ -377,7 +377,7 @@ curl -s -X POST "https://api.assemblyai.com/v2/transcript" \
 
 ## 16. Sync STT API (Short-Form Audio)
 
-A separate **synchronous** endpoint for clips between **80ms and 120s** — submit audio and receive the transcript in a single request/response, with no polling, no transcript ID, and no upload step. Distinct service from the async REST API above.
+A separate **synchronous** endpoint for clips between **80ms and 20 minutes** (120s through the SDKs, see Audio Requirements) — submit audio and receive the transcript in a single request/response, with no polling, no transcript ID, and no upload step. Distinct service from the async REST API above.
 
 ### Endpoint
 
@@ -398,7 +398,7 @@ Routes are versioned as of July 2026 — the unprefixed `/transcribe` still work
 | Header | Required | Notes |
 |--------|----------|-------|
 | `Authorization` | Yes | `YOUR_API_KEY` — `Bearer ` prefix is *optionally* accepted here. Alternatively pass `?token=YOUR_API_KEY`. |
-| `X-AAI-Model` | Yes | Model to use. The current quickstart uses **`universal-3-5-pro`**; `u3-sync-pro` (Universal-3 Pro) is also accepted (it's the value in the formal `sync-api.yaml` enum). |
+| `X-AAI-Model` | Yes | Use **`universal-3-6-pro`**. `universal-3-5-pro` is retired for Sync: requests that name it, or its legacy aliases `u3-sync-pro` and `u3-pro`, route to `universal-3-6-pro`. |
 
 ### Request Body (`multipart/form-data`)
 
@@ -442,12 +442,14 @@ Word `start` / `end` (integer **milliseconds** — same field names as the async
 
 | Constraint | Value |
 |------------|-------|
-| Duration | 80ms – 120s |
-| Max file size | 40 MB |
+| Duration | 80ms – 20 minutes on `/v1/transcribe`; at most 120s on `/v1/transcribe/live` |
+| Max file size | 256 MB |
 | Sample width | 16-bit only |
 | Channels | Mono or stereo (stereo down-mixed) |
 | Sample rates | 8000, 16000, 22050, 24000, 32000, 44100, 48000 Hz |
 | Formats | WAV (`audio/wav`) or raw PCM S16LE (`audio/pcm`) |
+
+The Python and Node SDKs send every request, `transcribe()` included, to `/v1/transcribe/live`, so their limit is 120s. For a longer clip, post it to `/v1/transcribe` over HTTP.
 
 ### Error Codes
 
@@ -459,11 +461,11 @@ Errors return JSON with either `error_code` + `message` (audio/capacity/inferenc
 | 400 | `audio_too_short` | Audio below 80ms |
 | 400 | `bad_request` | Missing `audio` part, invalid config JSON, or field limits exceeded |
 | 401 | — | Missing or invalid API key |
-| 413 | `audio_too_large` | Duration > 120s or file > 40 MB |
+| 413 | `audio_too_large` | Duration > 20 minutes on `/v1/transcribe` or > 120s on `/v1/transcribe/live`, or file > 256 MB |
 | 415 | `unsupported_media_type` | Unsupported format, non-16-bit audio, or unsupported sample rate |
 | 429 | — | Rate limit exceeded — retry after `Retry-After` header |
 | 503 | `capacity_exceeded` / `service_unavailable` | At concurrency cap, or model cold-starting — retry after `Retry-After` |
-| 504 | `inference_timeout` | Exceeded the **30s** per-request deadline |
+| 504 | `inference_timeout` | Exceeded the per-request deadline: **30s** on `/v1/transcribe`, 300s on `/v1/transcribe/live` |
 | 500 | `inference_error` | Internal model error |
 
 ### Example
@@ -471,12 +473,12 @@ Errors return JSON with either `error_code` + `message` (audio/capacity/inferenc
 ```bash
 curl -X POST https://sync.assemblyai.com/v1/transcribe \
   -H 'Authorization: YOUR_API_KEY' \
-  -H 'X-AAI-Model: universal-3-5-pro' \
+  -H 'X-AAI-Model: universal-3-6-pro' \
   -F 'audio=@sample.wav;type=audio/wav' \
   -F 'config={"prompt":"Customer voice message about an online order.","keyterms_prompt":["AssemblyAI"],"timestamps":true};type=application/json'
 ```
 
-When to use: short pre-recorded clips needing an immediate response (voice messages, short call recordings, externally-segmented voice-agent utterances). For audio > 120s use the async REST API; for live mic audio use Streaming. For a cleaned-up/reshaped version of the utterance alongside the verbatim transcript, use the Dictation API (§17).
+When to use: short pre-recorded clips needing an immediate response (voice messages, short call recordings, externally-segmented voice-agent utterances). For audio > 20 minutes use the async REST API; for live mic audio use Streaming. For a cleaned-up/reshaped version of the utterance alongside the verbatim transcript, use the Dictation API (§17).
 
 ## 17. Dictation API (Short-Form Dictation, Transcript + Rewrite)
 

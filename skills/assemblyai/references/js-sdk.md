@@ -176,11 +176,11 @@ for (const entity of transcript.entities!) {
 
 ### Chapters
 
-The top-level `auto_chapters: true` param is **deprecated**, and a request that sets it stays on the previous speech model. Speech Understanding `summarization` (below) returns the same thing: ordered topic sections, each with `start`, `end`, a `headline`, and a summary.
+The top-level `auto_chapters: true` param is **deprecated**: a request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
 
 ### Summarization
 
-The top-level `summarization: true` param is **deprecated**, and a request that sets it stays on the previous speech model. Use Speech Understanding summarization instead. Since 4.41.7 the SDK types it (`SummarizationRequest`, `SummarizationResponse`):
+The top-level `summarization: true` param is **deprecated**: a request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding summarization instead. Since 4.41.7 the SDK types it (`SummarizationRequest`, `SummarizationResponse`):
 
 ```typescript
 const transcript = await client.transcripts.transcribe({
@@ -356,7 +356,7 @@ console.log(data.choices[0].message.content);
 
 ## 10. Sync STT (Short-Form Audio, ≤120s)
 
-`client.sync` is a `SyncTranscriber` wrapping the Sync STT API — one HTTP round trip, no polling. The model defaults to `universal-3-5-pro`:
+`client.sync` is a `SyncTranscriber` wrapping the Sync STT API — one HTTP round trip, no polling. Set `model: "universal-3-6-pro"`: when it's omitted, the SDK sends `universal-3-5-pro`, which is retired for Sync and routes to `universal-3-6-pro`:
 
 ```typescript
 import { AssemblyAI } from "assemblyai";
@@ -366,6 +366,7 @@ const client = new AssemblyAI({ apiKey: process.env.ASSEMBLYAI_API_KEY! });
 await client.sync.warm(); // optional: pre-establish the connection (idempotent, cheap)
 
 const result = await client.sync.transcribe("/path/to/local/recording.wav", {
+  model: "universal-3-6-pro",
   prompt: "Customer voice message about an online order.",
   keyterms_prompt: ["AssemblyAI"],
   timestamps: true, // opt-in word-level start/end (ms)

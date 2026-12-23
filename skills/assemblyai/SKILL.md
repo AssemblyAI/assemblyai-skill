@@ -14,9 +14,9 @@ AssemblyAI provides the full voice AI stack on one API key: speech-to-text, text
 Three exceptions, each covered below:
 - **Language detection beyond 3.7's 32 languages** (pre-recorded): with `language_detection: true` and no model list, unsupported languages get no fallback. If the audio can be in any of Universal-2's 99 languages, set `speech_models: ["assemblyai-stt-3-7", "universal-2"]`.
 - **LiveKit and Pipecat plugins** pick their own default model, and older plugin releases default to an older one. Set `model="assemblyai-stt-3-7-realtime-agent"` there (see Voice agents).
-- **Sync STT** requires the `X-AAI-Model` header, so it always names a model.
+- **Sync STT** requires the `X-AAI-Model` header, so it always names a model: use `universal-3-6-pro`. In the Python and Node SDKs, set `model="universal-3-6-pro"` / `model: "universal-3-6-pro"` on the sync config, because they send the retired `universal-3-5-pro` when it's omitted.
 
-Requests that use the deprecated top-level `summarization` or `auto_chapters` params stay on the previous model even when no model is named. Use Speech Understanding `summarization` instead (see Key Gotchas).
+Requests that use the deprecated top-level `summarization` or `auto_chapters` params get a `400` on accounts created on or after December 9, 2026. On older accounts they stay on the previous model even when no model is named. Use Speech Understanding `summarization` instead (see Key Gotchas).
 
 ## Authentication
 
@@ -33,7 +33,7 @@ No API key yet? Send the developer to https://www.assemblyai.com/dashboard/signu
 | Service | US | EU |
 |---------|----|----|
 | REST API (async) | `https://api.assemblyai.com` | `https://api.eu.assemblyai.com` |
-| Sync STT API (≤120s) | `https://sync.assemblyai.com` (global default, routes to nearest; `https://sync.us.assemblyai.com` for US residency) | `https://sync.eu.assemblyai.com` |
+| Sync STT API (≤20 min over HTTP, ≤120s through the SDKs) | `https://sync.assemblyai.com` (global default, routes to nearest; `https://sync.us.assemblyai.com` for US residency) | `https://sync.eu.assemblyai.com` |
 | Dictation API (≤120s, transcript + rewrite) | `https://dictation.assemblyai.com` (global default, routes to nearest; `https://dictation.us.assemblyai.com` for US residency) | `https://dictation.eu.assemblyai.com` |
 | Text-to-Speech API (REST) | `https://tts.us.assemblyai.com` | `https://tts.eu.assemblyai.com` |
 | Text-to-Speech WebSocket | `wss://tts.us.assemblyai.com/v1/ws` | `wss://tts.eu.assemblyai.com/v1/ws` |
@@ -91,10 +91,10 @@ The tables below are for reading existing code and for the rare case where the u
 |----------|--------|-----------|-------|
 | `assemblyai-stt-3-7` | **GA, default** | 32 | Flagship: native code-switching, contextual `prompt`, keyterms up to 1,000 words. Keeps disfluencies by default |
 | `universal-2` | GA | 99 | Cost-effective; broadest language coverage; keyterms up to 200 words. Used as the fallback in `["assemblyai-stt-3-7", "universal-2"]` |
-| `universal-3-5-pro` | **Deprecated** (Nov 17, 2026) | 18 | Replaced by `assemblyai-stt-3-7`. Retirement date to be announced; after retirement, requests naming it route to `assemblyai-stt-3-7` |
-| `universal-3-pro` | **Deprecated** (Nov 17, 2026) | — | Replaced by `assemblyai-stt-3-7`. Retirement date to be announced |
+| `universal-3-5-pro` | **Deprecated** (Nov 17, 2026) | 18 | Replaced by `assemblyai-stt-3-7`. Tentative retirement date **Mar 1, 2027**; after retirement, requests naming it route to `assemblyai-stt-3-7` |
+| `universal-3-pro` | **Deprecated** (Nov 17, 2026) | — | Replaced by `assemblyai-stt-3-7`. Tentative retirement date **Feb 1, 2027** |
 
-On `POST /v2/transcript`, leaving `speech_models` out gives `assemblyai-stt-3-7`. An explicit `speech_models` list always overrides the default, and an account that names a deprecated model keeps getting it until that model is retired. When the list includes `assemblyai-stt-3-7` in any position, it transcribes every language it supports, and the other model handles the rest. The **singular** `speech_model` field is legacy; don't use it. Prompting works the same on 3.7: `prompt` is a plain-language *description* of the audio, and `keyterms_prompt` takes up to 1,000 terms (Universal-2's keyterms are phonetic post-processing, ≤200 terms, English only, terms shorter than 5 or longer than 50 characters ignored).
+On `POST /v2/transcript`, leaving `speech_models` out gives `assemblyai-stt-3-7`. An explicit `speech_models` list always overrides the default, and an account that names a deprecated model keeps getting it until that model is retired. The exception is `universal-3-pro` on accounts created on or after December 9, 2026: those requests already run on `assemblyai-stt-3-7`. When the list includes `assemblyai-stt-3-7` in any position, it transcribes every language it supports, and the other model handles the rest. The **singular** `speech_model` field is legacy; don't use it. Prompting works the same on 3.7: `prompt` is a plain-language *description* of the audio, and `keyterms_prompt` takes up to 1,000 terms (Universal-2's keyterms are phonetic post-processing, ≤200 terms, English only, terms shorter than 5 or longer than 50 characters ignored).
 
 **Language fallback:** with `language_detection: true` and no `speech_models`, AssemblyAI-STT-3.7 transcribes every file and never falls back to Universal-2, even for a detected language it doesn't support. When the audio can be in any of Universal-2's 99 languages, set `speech_models: ["assemblyai-stt-3-7", "universal-2"]`. With an explicit `language_code` that 3.7 doesn't support, the API falls back to Universal-2 on its own. To restrict 3.7 to a known set of languages, use `language_codes` (not `language_detection_options.expected_languages`).
 
@@ -156,24 +156,24 @@ Leave `speech_model` out for streaming: the server default is `assemblyai-stt-3-
 
 See `references/text-to-speech.md` for voices, languages, cloned voices and SDK code.
 
-## Sync STT API (short-form audio, ≤120s)
+## Sync STT API (short-form audio, ≤20 min)
 
 A separate synchronous endpoint for short clips — send audio in one HTTP request, get the transcript back in the response. **No polling, no transcript ID, no `upload` step.** Fully launched (GA) July 14, 2026. Ideal for voice-message transcription, short call recordings, or voice-agent pipelines that do their own turn detection and submit completed utterances.
 
 - **Endpoint:** `POST https://sync.assemblyai.com/v1/transcribe` (routes are versioned as of July 2026 — the unprefixed `/transcribe` still works for legacy clients, but new code should use `/v1/`). Global host routes to nearest region; use `sync.us.assemblyai.com` / `sync.eu.assemblyai.com` for data residency
-- **Required header:** `X-AAI-Model: universal-3-5-pro` (the only sync model in the SDKs; `u3-sync-pro` is a legacy accepted value)
+- **Required header:** `X-AAI-Model: universal-3-6-pro`. `universal-3-5-pro` is retired for Sync: requests that name it (or the legacy `u3-sync-pro`) route to `universal-3-6-pro`. The SDKs still send it when `model` is omitted, so set `model` there
 - **Auth:** `Authorization: YOUR_API_KEY` (Bearer prefix optional here, unlike the async REST API; or pass `?token=YOUR_API_KEY`)
 - **Body:** `multipart/form-data` with an `audio` part (`Content-Type: audio/wav` or `audio/pcm`) and an optional `config` JSON part
 - **`config` fields:** `prompt` (≤4096 chars), `keyterms_prompt` (string[] — **renamed from `word_boost` in July 2026**; the aliases `word_boost` and `keyterms` are still accepted), `conversation_context` (string or string[] — prior conversation turns oldest-first, for continuity across a multi-turn conversation; oldest dropped when over the context budget), `language_codes` (ISO 639-1 list; singular `language_code` also accepted, default `en` — steers the default prompt toward the named language(s); **ignored when a custom `prompt` is set**), `timestamps` (bool, default `false` — **opt-in** per-word `start`/`end` in ms via forced alignment; omitted from the response if the aligner is unavailable, never estimated), and for `audio/pcm` also `sample_rate` + `channels` (required for raw PCM; WAV reads them from its header). **Unknown `config` fields are rejected with a 400** — don't pass async-API params here
-- **Audio limits:** 80ms–120s, ≤40MB, 16-bit only, mono/stereo (stereo down-mixed), sample rates 8000/16000/22050/24000/32000/44100/48000 Hz
+- **Audio limits:** 80ms–20 min, ≤256MB on `/v1/transcribe`. The SDKs send every request, `transcribe()` included, to `/v1/transcribe/live`, which stops at **120s** (`413`), so post longer clips over HTTP. 16-bit only, mono/stereo (stereo down-mixed), sample rates 8000/16000/22050/24000/32000/44100/48000 Hz
 - **Response:** `{ text, words[{text, start?, end?, confidence}], confidence, audio_duration_ms, session_id, request_time_ms }` — word `start`/`end` (integer milliseconds) appear only when `timestamps: true`; only the clip-level durations carry the `_ms` suffix
 - **Pre-warming:** `GET https://sync.assemblyai.com/v1/warm` establishes the connection ahead of the first request (returns `200 {"warm":"toasty"}`). Python SDK: `SyncTranscriber.warm()` plus `aai.settings.keepalive_expiry` to hold the connection; Node SDK has `SyncTranscriber` too
-- **30s per-request deadline** (504 `inference_timeout`). For audio >120s use the async REST API; for live mic audio use Streaming. If you need the utterance **cleaned up or reshaped** (filler removed, formatted as a note) alongside the verbatim transcript, use the **Dictation API** below instead.
+- **30s per-request deadline** on `/v1/transcribe` (504 `inference_timeout`). For audio >20 min use the async REST API; for live mic audio use Streaming. If you need the utterance **cleaned up or reshaped** (filler removed, formatted as a note) alongside the verbatim transcript, use the **Dictation API** below instead.
 
 ```bash
 curl -X POST https://sync.assemblyai.com/v1/transcribe \
   -H 'Authorization: YOUR_API_KEY' \
-  -H 'X-AAI-Model: universal-3-5-pro' \
+  -H 'X-AAI-Model: universal-3-6-pro' \
   -F 'audio=@sample.wav;type=audio/wav'
 ```
 
@@ -263,7 +263,7 @@ Rows marked Universal-3.6/3.5 Pro were written for those models. The docs group 
 
 | Gotcha | Details |
 |--------|---------|
-| Universal-3.6/3.5 Pro turn detection | `universal-3-6-pro` and `universal-3-5-pro` end turns by checking the transcript so far (terminal punctuation) after `min_turn_silence`, NOT by confidence thresholds. `end_of_turn_confidence_threshold` and `format_turns` have no effect (they apply only to Universal Streaming English/Multilingual); finals are always formatted. Defaults come from `mode`: `min_latency` 128/640ms, `balanced` 128/1280ms, `max_accuracy` 512/2560ms (min/max turn silence). `max_accuracy` holds turns open longer, so pauses inside entities (phone numbers, addresses, card numbers) don't split the turn: best for scribes and post-call accuracy, at the cost of latency |
+| Turn detection on the 3.7 realtime models and Universal-3.6 Pro | `assemblyai-stt-3-7-realtime-agent`, `assemblyai-stt-3-7-realtime` and `universal-3-6-pro` end turns by checking the transcript so far (terminal punctuation) after `min_turn_silence`, NOT by confidence thresholds. `end_of_turn_confidence_threshold` and `format_turns` have no effect (they apply only to Universal Streaming English/Multilingual); finals are always formatted. Defaults come from `mode`: `min_latency` 128/640ms, `balanced` 128/1280ms, `max_accuracy` 512/1280ms (min/max turn silence; 512/2560ms on `assemblyai-stt-3-7-realtime`). `max_accuracy` holds turns open longer, so pauses inside entities (phone numbers, addresses, card numbers) don't split the turn: best for scribes and post-call accuracy, at the cost of latency |
 | `speaker_labels` overrides `mode` | Enabling `speaker_labels: true` on Universal-3.6/3.5 Pro replaces the `mode` preset with a dedicated diarization turn-detection profile — `min_latency`/`balanced`/`max_accuracy` have **no effect** and **no warning is returned**. The profile caps turns at **10s** (force-finalized; a turn boundary is not a speaker change), slows partials to ~3s cadence (`continuous_partials: true` restores ~1s), and sets silence defaults to 640/768ms. Explicitly-set `min_turn_silence`/`max_turn_silence`/`vad_threshold`/`interruption_delay` still apply on top |
 | `format_turns` digit rendering | `format_turns=true` enables punctuation, casing, and inverse text normalization (dates, times, phone numbers) — it does **NOT** control digit rendering. Numerals like "22" are a model behavior, and lexical number output ("twenty-two") is not supported in streaming |
 | Language selection | The connection param is **`language_codes`** (plural, a **list**, max **10** codes per session, e.g. `["en","es"]`). Universal-3.6 Pro accepts **32** codes: `af ar yue ca da nl en et fi fr gl de he hi it ja ko zh mr no nn fa pt ro ru es sv tr ur vi xh zu` (`yue` = Cantonese, `zh` = Mandarin, `nn` = Norwegian Nynorsk). Universal-3.5 Pro is documented for 19 of them (no `af yue et gl ko mr nn fa ro ru ur xh zu`). Neither SDK validates the codes client-side. Updatable **mid-stream** via `UpdateConfiguration` (applies from the next turn; `[]` clears steering back to native code-switching). The singular `language_code` connect param is **deprecated but still accepted** (read as a one-element list). Steering biases — it doesn't lock; the model still code-switches among the listed languages. Universal-3.6/3.5 Pro only |
@@ -324,7 +324,7 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 | `aai.DictationTranscriber` / `client.dictation` on an older SDK | Only in Python ≥1.5.2 / Node ≥4.40.0 (Sept 11, 2026) — install the latest. Verify the installed version; otherwise use raw HTTP |
 | Hardcoding v2 streaming URL | v3 (`/v3/ws`) is current; v2 still works but is legacy |
 | Setting `speech_models` / `speech_model` to a model name from memory | **Leave it out.** The default is the newest model (`assemblyai-stt-3-7` pre-recorded, `assemblyai-stt-3-7-realtime-agent` streaming), and an explicit value always overrides it. Name a model only when the user asks for one, for language-detection fallback (`["assemblyai-stt-3-7", "universal-2"]`), or in a LiveKit/Pipecat plugin |
-| `universal-3-5-pro`, `universal-3-pro`, `universal-streaming-english`/`-multilingual` in new code | **Deprecated.** Pre-recorded 3.5 Pro and 3 Pro are replaced by `assemblyai-stt-3-7`; streaming 3.5 Pro and Universal-Streaming retire **Feb 1, 2027**. Remove the model param rather than swapping in another name |
+| `universal-3-5-pro`, `universal-3-pro`, `universal-streaming-english`/`-multilingual` in new code | **Deprecated.** Pre-recorded 3.5 Pro and 3 Pro are replaced by `assemblyai-stt-3-7` (tentative retirement **Mar 1, 2027** and **Feb 1, 2027**); streaming 3.5 Pro and Universal-Streaming retire **Feb 1, 2027**. Remove the model param rather than swapping in another name (except on Sync STT, where the header is required: use `universal-3-6-pro`) |
 | `speech_model=u3-rt-pro` for streaming | **Retired**; requests route to `universal-3-6-pro`. Remove the param |
 | `speech_model="universal-3-6"` | Not a documented model, even though both SDK enums list it |
 | Python SDK rejects a streaming model name | The SDK validates streaming `speech_model` locally against an enum, so a release older than the model raises `ValidationError`. Leave `speech_model` out, or upgrade with `pip install -U assemblyai` |
