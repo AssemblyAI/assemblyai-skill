@@ -127,9 +127,9 @@ Available on `Transcriber.transcribe`, `Transcriber.transcribe_async`, and `Asyn
 
 ### Choosing the model
 
-Don't set `speech_models`. Leaving it out gives the newest model (AssemblyAI-STT-3.7), and an explicit list always overrides that default. `transcript.json_response["speech_model_used"]` reports which model ran.
+Don't set `speech_models`. Leaving it out normally gives the newest model (AssemblyAI-STT-3.7), and an explicit list always overrides that default. `transcript.json_response["speech_model_used"]` reports which model ran. If it's an earlier model, see "Older accounts" in `SKILL.md`.
 
-The one common reason to set it is language detection across all 99 languages. With `language_detection=True` and no list, AssemblyAI-STT-3.7 transcribes every file and never falls back for a language it doesn't support. Add Universal-2 as the fallback:
+The most common reason to set it is language detection across all 99 languages. With `language_detection=True` and no list, AssemblyAI-STT-3.7 transcribes every file and never falls back for a language it doesn't support. Add Universal-2 as the fallback:
 
 ```python
 config = aai.TranscriptionConfig(
@@ -253,7 +253,7 @@ for entity in transcript.entities:
 
 ### Chapters
 
-The top-level `auto_chapters=True` param is **deprecated**: a request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (see Summarization below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
+The top-level `auto_chapters=True` param is **deprecated**. Use Speech Understanding `summarization` (see Summarization below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
 
 ### IAB Categories (Topic Detection)
 
@@ -281,7 +281,7 @@ for result in transcript.content_safety.results:
 
 ### Summarization
 
-The top-level `summarization=True` param is **deprecated**: a request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding summarization instead. Since 1.6.5 the SDK types it (`SummarizationRequest`, `SummarizationResponse`), so it goes through `TranscriptionConfig(speech_understanding=...)`:
+The top-level `summarization=True` param is **deprecated**. Use Speech Understanding summarization instead. Since 1.6.5 the SDK types it (`SummarizationRequest`, `SummarizationResponse`), so it goes through `TranscriptionConfig(speech_understanding=...)`:
 
 ```python
 import assemblyai as aai
@@ -408,7 +408,7 @@ print(transcript.text)
 
 Use `assemblyai.streaming.v3` for new realtime STT code. In 1.x the classes are named `RealTime*` — `RealTimeTranscriber`, `RealTimeTranscriberOptions`, `RealTimeParameters`, `RealTimeEvents`, `RealTimeError`. The former `Streaming*` names are still bound to the same objects (so `isinstance` checks and old imports keep working), but write the `RealTime*` names.
 
-Leave `speech_model` out. The SDK sends no model when you omit it, so the server default applies (AssemblyAI-STT-3.7-Realtime-Agent). The enum validates locally, so naming a model the installed SDK doesn't know raises a `ValidationError`. `sample_rate` is required for PCM encodings and optional for the self-describing compressed ones (`opus`, `ogg_opus`, `aac`).
+Leave `speech_model` out. The SDK sends no model when you omit it, so the server default applies (AssemblyAI-STT-3.7-Realtime-Agent). The enum validates locally, so naming a model the installed SDK doesn't know raises a `ValidationError`. If an older account needs `assemblyai-stt-3-7-realtime-agent` named (see "Older accounts" in `SKILL.md`), that takes **≥1.10.1**. `sample_rate` is required for PCM encodings and optional for the self-describing compressed ones (`opus`, `ogg_opus`, `aac`).
 
 ```python
 from assemblyai.streaming.v3 import RealTimeParameters, RealTimeTranscriber

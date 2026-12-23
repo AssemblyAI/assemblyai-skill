@@ -15,7 +15,7 @@ LLM training data contains outdated AssemblyAI patterns — deprecated LeMUR API
 - Write Python 0.x SDK patterns removed in 1.0.0 (`aai.Lemur`, `assemblyai[extras]`, `MicrophoneStream`)
 - Miss all LiveKit/Pipecat-specific gotchas for voice agents
 - Use wrong model ID formats (`anthropic/claude-...` instead of `claude-...`)
-- Pin speech model names from training data (`universal-3-5-pro`, `u3-rt-pro`, `best`) instead of leaving the model out to get the newest one
+- Pin speech model names from training data (`universal-3-5-pro`, `u3-rt-pro`, `best`) instead of leaving the model out
 
 ## What's covered
 

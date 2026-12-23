@@ -17,7 +17,7 @@ Read the matching repo before building a LiveKit or Pipecat agent from scratch, 
 
 ## Recommended Model
 
-**`assemblyai-stt-3-7-realtime-agent`** (AssemblyAI-STT-3.7-Realtime-Agent) is the model for voice agents and the raw streaming API's default: on a direct WebSocket, leave `speech_model` out. **In LiveKit and Pipecat, leave the model out too.** There the plugin chooses the model, so what matters is the plugin version. These versions and later default to the newest model:
+**`assemblyai-stt-3-7-realtime-agent`** (AssemblyAI-STT-3.7-Realtime-Agent) is the model for voice agents and the raw streaming API's default: on a direct WebSocket, leave `speech_model` out (if `Begin.configuration.model` shows an earlier model, see "Older accounts" in `SKILL.md`). **In LiveKit and Pipecat, leave the model out too.** There the plugin chooses the model, so what matters is the plugin version. These versions and later default to the newest model:
 
 - LiveKit Python: `livekit-agents` **1.9.0+**
 - LiveKit Node: `@livekit/agents-plugin-assemblyai` **1.11.0+**

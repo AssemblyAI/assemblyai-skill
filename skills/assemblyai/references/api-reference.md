@@ -32,7 +32,7 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | Parameter | Type | Description |
 |---|---|---|
 | `audio_url` | string | **Required.** URL of the audio file to transcribe. Can be a public URL or an `upload_url` from the upload endpoint. |
-| `speech_models` | array | **Optional — leave it out.** Omitted, the API uses the newest model, `assemblyai-stt-3-7`. An explicit list always overrides that default, so a pinned model stays pinned after newer ones ship. Set it only when the user asks for a specific model, or as `["assemblyai-stt-3-7", "universal-2"]` with `language_detection` so languages outside 3.7's 32 fall back to Universal-2 (3.7 takes priority wherever it appears in the list). `universal-3-5-pro` and `universal-3-pro` are **deprecated**. The `speech_model_used` response field reports which model actually ran. |
+| `speech_models` | array | **Optional — leave it out.** Omitted, the API normally uses the newest model, `assemblyai-stt-3-7`; some older accounts have an earlier default. An explicit list always overrides that default, so a pinned model stays pinned after newer ones ship. Set it only when the user asks for a specific model, as `["assemblyai-stt-3-7"]` in a new project on an account whose default isn't 3.7 (see "Older accounts" in `SKILL.md`), or as `["assemblyai-stt-3-7", "universal-2"]` with `language_detection` so languages outside 3.7's 32 fall back to Universal-2 (3.7 takes priority wherever it appears in the list). `universal-3-5-pro` and `universal-3-pro` are **deprecated**. The `speech_model_used` response field reports which model actually ran. |
 | `prompt` | string | A contextual *description* of the audio (domain → scenario → full detail), **not** formatting/behavioral instructions (those are ignored). **Complementary with `keyterms_prompt`** — both can be set together. |
 | `keyterms_prompt` | array | List of key terms/phrases (strings) to boost recognition accuracy — up to **1000** terms for AssemblyAI-STT-3.7, **200** for Universal-2, max **6 words per phrase**. **Complementary with `prompt`** — both can be set together. |
 | `language_code` | string | Language code (e.g., `"en_us"`, `"es"`, `"fr"`). Defaults to `"en_us"`. |
@@ -42,11 +42,11 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | `speaker_labels` | boolean | Enable speaker diarization. Default `false`. |
 | `sentiment_analysis` | boolean | Enable sentiment analysis on each sentence. Default `false`. |
 | `entity_detection` | boolean | Enable entity detection. Default `false`. |
-| `auto_chapters` | boolean | **Deprecated; don't use.** A request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (topic sections with headlines and timestamps; see `speech-understanding.md`) instead. |
+| `auto_chapters` | boolean | **Deprecated; don't use.** Use Speech Understanding `summarization` (topic sections with headlines and timestamps; see `speech-understanding.md`) instead. |
 | `iab_categories` | boolean | Enable IAB content category detection. Default `false`. |
 | `content_safety` | boolean | Enable content safety detection. Default `false`. |
 | `content_safety_confidence` | integer | Minimum confidence threshold (25-100) for content safety labels. |
-| `summarization` | boolean | **Deprecated; don't use.** A request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization`/`action_items` (see `speech-understanding.md`) or the LLM Gateway instead. |
+| `summarization` | boolean | **Deprecated; don't use.** Use Speech Understanding `summarization`/`action_items` (see `speech-understanding.md`) or the LLM Gateway instead. |
 | `summary_model` | string | **Deprecated.** Model for summarization. |
 | `summary_type` | string | **Deprecated.** Type of summary. |
 | `redact_pii` | boolean | Enable PII redaction. Default `false`. |
@@ -58,7 +58,7 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | `redact_pii_return_unredacted` | boolean | When `true`, returns the original unredacted transcript alongside the redacted one in a single request. Response then includes `unredacted_text`, `unredacted_words`, and `unredacted_utterances`. Default `false`. |
 | `redact_static_entities` | object | Literal find-and-replace redaction layered on top of standard PII redaction. Maps a custom label to a list of exact terms, e.g. `{"INTERNAL_TOOL": ["Bearclaw", "Cubclaw"]}`. Requires `redact_pii: true` (else 400); matched terms are also redacted in audio when `redact_pii_audio` is on. |
 | `filter_profanity` | boolean | Filter profanity from transcript text. Default `false`. |
-| `disfluencies` | boolean | Include disfluencies (um, uh, etc.) in transcript. Default depends on the model: `true` whenever `assemblyai-stt-3-7` (the default model) is in the request, `false` on Universal-2. On 3.7, `true` also keeps repetitions, stutters, and false starts. |
+| `disfluencies` | boolean | Include disfluencies (um, uh, etc.) in transcript. Default depends on the model: `true` whenever `assemblyai-stt-3-7` is in `speech_models` or runs as the default, `false` on Universal-2. On 3.7, `true` also keeps repetitions, stutters, and false starts. |
 | `multichannel` | boolean | Enable multichannel transcription. Default `false`. |
 | `custom_spelling` | array | Array of custom spelling rules. See Custom Spelling section. |
 | `webhook_url` | string | URL to receive a webhook when transcription completes. |
@@ -68,9 +68,9 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | `speech_understanding` | object | Enable Speech Understanding inline. Features nest under `speech_understanding.request` (the `request` wrapper is required): `translation`, `speaker_identification`, and/or `custom_formatting`. See `speech-understanding.md`. |
 | `speakers_expected` | integer | Hint for number of speakers (diarization). Deprecated in favor of `speaker_options`. |
 | `speaker_options` | object | Diarization options: `min_speakers_expected` (int, default 1), `max_speakers_expected` (int). |
-| `temperature` | float | 0–1. Controls randomness. AssemblyAI-STT-3.7 only. |
+| `temperature` | float | 0–1. Controls randomness. |
 | `domain` | string | Domain-specific model variant. `"medical-v1"` enables Medical Mode (EN, ES, DE, FR). Supported on AssemblyAI-STT-3.7 and Universal-2. |
-| `remove_audio_tags` | string | Remove inline annotations from the transcript. `"all"` removes all (audio event markers and speaker cues); `"speaker"` removes only speaker cues while keeping other annotations. AssemblyAI-STT-3.7 only. |
+| `remove_audio_tags` | string | Remove inline annotations from the transcript. `"all"` removes all (audio event markers and speaker cues); `"speaker"` removes only speaker cues while keeping other annotations. Not for Universal-2. |
 | `language_codes` | array | Restrict transcription to known languages. On AssemblyAI-STT-3.7, any number of its languages (English not required; `["es"]` behaves like `language_code: "es"`). On Universal-2, at most two, one of them `"en"`. Can't be combined with `language_code` or `language_detection`. |
 | `audio_start_from` | integer | Start transcription from this time offset, in **milliseconds**. |
 | `audio_end_at` | integer | End transcription at this time offset, in **milliseconds**. |

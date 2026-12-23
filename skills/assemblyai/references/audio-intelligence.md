@@ -46,7 +46,7 @@ All Audio Intelligence features are enabled via boolean parameters on the `POST 
 
 ## Summarization and Chapters
 
-The top-level `summarization: true` (with `summary_model`/`summary_type`) and `auto_chapters: true` params are **deprecated**; don't write them in new code. A request that sets either gets a `400` on newer accounts. On older accounts it stays on the previous speech model, even with no model named.
+The top-level `summarization: true` (with `summary_model`/`summary_type`) and `auto_chapters: true` params are **deprecated**; don't write them in new code.
 
 Use Speech Understanding `summarization` instead: `speech_understanding.request.summarization` with a required `summary_type` (`bullets` or `paragraph`). It returns ordered topic sections, each with `start`/`end` timestamps, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Coming from `auto_chapters`, read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent. See `speech-understanding.md`. For a fully custom summary format, send `transcript.text` to the LLM Gateway.
 

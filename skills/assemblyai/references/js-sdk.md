@@ -66,9 +66,9 @@ for (const utterance of transcript.utterances!) {
 
 ### Choosing the model
 
-Don't set `speech_models`. Leaving it out gives the newest model (AssemblyAI-STT-3.7), and an explicit list always overrides that default. `transcript.speech_model_used` reports which model ran. The singular `speech_model` field is legacy (its TypeScript union lists only old values such as `best`/`nano`/`slam-1`/`universal`); don't use it.
+Don't set `speech_models`. Leaving it out normally gives the newest model (AssemblyAI-STT-3.7), and an explicit list always overrides that default. `transcript.speech_model_used` reports which model ran. If it's an earlier model, see "Older accounts" in `SKILL.md`. The singular `speech_model` field is legacy (its TypeScript union lists only old values such as `best`/`nano`/`slam-1`/`universal`); don't use it.
 
-The one common reason to set `speech_models` is language detection across all 99 languages. With `language_detection: true` and no list, AssemblyAI-STT-3.7 transcribes every file and never falls back for a language it doesn't support. Add Universal-2 as the fallback:
+The most common reason to set `speech_models` is language detection across all 99 languages. With `language_detection: true` and no list, AssemblyAI-STT-3.7 transcribes every file and never falls back for a language it doesn't support. Add Universal-2 as the fallback:
 
 ```typescript
 const transcript = await client.transcripts.transcribe({
@@ -176,11 +176,11 @@ for (const entity of transcript.entities!) {
 
 ### Chapters
 
-The top-level `auto_chapters: true` param is **deprecated**: a request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
+The top-level `auto_chapters: true` param is **deprecated**. Use Speech Understanding `summarization` (below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
 
 ### Summarization
 
-The top-level `summarization: true` param is **deprecated**: a request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding summarization instead. Since 4.41.7 the SDK types it (`SummarizationRequest`, `SummarizationResponse`):
+The top-level `summarization: true` param is **deprecated**. Use Speech Understanding summarization instead. Since 4.41.7 the SDK types it (`SummarizationRequest`, `SummarizationResponse`):
 
 ```typescript
 const transcript = await client.transcripts.transcribe({
@@ -311,7 +311,7 @@ await transcriber.connect();
 // await transcriber.close();
 ```
 
-Leave `speechModel` out. The SDK sends no model when you omit it, so the server default applies (AssemblyAI-STT-3.7-Realtime-Agent). `speechModel` is a TypeScript union only (no runtime check), so an SDK older than a model rejects its name at compile time.
+Leave `speechModel` out. The SDK sends no model when you omit it, so the server default applies (AssemblyAI-STT-3.7-Realtime-Agent). `speechModel` is a TypeScript union only (no runtime check), so an SDK older than a model rejects its name at compile time. If an older account needs `assemblyai-stt-3-7-realtime-agent` named (see "Older accounts" in `SKILL.md`), it type-checks from **4.43.4**.
 
 **Mid-stream updates:** `transcriber.updateConfiguration({...})` takes **snake_case** keys (it forwards them as the raw `UpdateConfiguration` message), unlike the camelCase connect params:
 

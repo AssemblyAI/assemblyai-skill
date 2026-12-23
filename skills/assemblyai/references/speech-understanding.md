@@ -186,7 +186,7 @@ The format params are **strings (format patterns), not booleans**:
 
 ## Summarization
 
-Generates a chaptered summary of the transcript — each chapter has timestamps, a `text` summary, and a `headline`. Replaces the deprecated top-level `summarization`/`auto_chapters` params (requests that still set those get a `400` on newer accounts, and stay on the previous speech model on older accounts). **Open beta.** Works with the default model; no `speech_models` needed. Regions: US & EU.
+Generates a chaptered summary of the transcript — each chapter has timestamps, a `text` summary, and a `headline`. Replaces the deprecated top-level `summarization`/`auto_chapters` params. **Open beta.** Works with the default model; no `speech_models` needed. Regions: US & EU.
 
 ### Parameters (`speech_understanding.request.summarization`)
 

@@ -17,13 +17,13 @@ Optional header `AssemblyAI-Version` pins the API version (defaults to the lates
 
 ### Connection Query Parameters
 
-**Leave `speech_model` out.** The server default is the newest streaming model, `assemblyai-stt-3-7-realtime-agent` (AssemblyAI-STT-3.7-Realtime-Agent), and naming a model from memory pins an older one. Unrecognized or misspelled query params are **ignored, not rejected**, so check `Begin.configuration.model` to see which model you got. In LiveKit and Pipecat the plugin chooses the model, not the server: leave the model out there too and keep the plugin current (see `voice-agents.md`).
+**Leave `speech_model` out.** The server default is the newest streaming model, `assemblyai-stt-3-7-realtime-agent` (AssemblyAI-STT-3.7-Realtime-Agent), and naming a model from memory pins an older one. Unrecognized or misspelled query params are **ignored, not rejected**, so check `Begin.configuration.model` to see which model you got. If it isn't a 3.7 model, see "Older accounts" in `SKILL.md`. In LiveKit and Pipecat the plugin chooses the model, not the server: leave the model out there too and keep the plugin current (see `voice-agents.md`).
 
 Parameters below marked **U3.6/3.5 Pro** were documented for `universal-3-6-pro` and `universal-3-5-pro`. The docs group the AssemblyAI-STT-3.7 realtime models with `universal-3-6-pro` for these parameters, but some defaults differ on 3.7 (for example `interruption_delay` defaults to `0` in every `mode` on `assemblyai-stt-3-7-realtime-agent`). Check https://www.assemblyai.com/docs/streaming/turn-detection before relying on an exact default.
 
 | Parameter | Description |
 |-----------|-------------|
-| `speech_model` | **Optional; leave it out.** Default `assemblyai-stt-3-7-realtime-agent`. Other values, for when the user asks for a specific model: `assemblyai-stt-3-7-realtime` (notetakers, ambient transcription), `universal-3-6-pro` (previous flagship, GA). **Deprecated, retiring Feb 1, 2027:** `universal-3-5-pro`, `universal-streaming-english`, `universal-streaming-multilingual`. `u3-rt-pro` is retired (routes to `universal-3-6-pro`). `whisper-rt` is legacy. The SDK enums also contain `universal-3-6` (no `-pro`), which is not a documented model. See Streaming Models below. |
+| `speech_model` | **Optional; leave it out.** Default `assemblyai-stt-3-7-realtime-agent`. Name it only in the cases listed in `SKILL.md` ("Don't pin a speech model"). Other values: `assemblyai-stt-3-7-realtime` (notetakers, ambient transcription), `universal-3-6-pro` (previous flagship, GA). **Deprecated, retiring Feb 1, 2027:** `universal-3-5-pro`, `universal-streaming-english`, `universal-streaming-multilingual`. `u3-rt-pro` is retired (routes to `universal-3-6-pro`). `whisper-rt` is legacy. The SDK enums also contain `universal-3-6` (no `-pro`), which is not a documented model. See Streaming Models below. |
 | `mode` | **U3.6/3.5 Pro.** Accuracy/latency tradeoff: `min_latency` (fastest time-to-text), `balanced` (**default**, best for voice agents), or `max_accuracy` (highest accuracy, for scribes/post-call). Sets the defaults for `min_turn_silence`, `max_turn_silence`, and `interruption_delay` (see the preset table under Turn Detection); explicit params override the preset. Set at connection time and updatable mid-stream via raw `UpdateConfiguration`, which re-applies the whole preset. The Python/Node SDK update methods don't expose `mode`. |
 | `sample_rate` | Audio sample rate in Hz, any integer 8000–96000 (default 16000). Ignored for `opus`/`ogg_opus`/`aac`. |
 | `encoding` | Audio encoding, default `pcm_s16le`. Raw PCM: `pcm_s16le` or `pcm_mulaw`. **Opus (added June 2026):** `opus` (raw Opus packets — each binary WebSocket message must contain exactly one packet) or `ogg_opus` (Ogg-encapsulated Opus stream, as produced by ffmpeg/gstreamer/opusenc/browser MediaRecorder — binary messages can be arbitrary chunks). **AAC (added July 2026):** `aac` (ADTS AAC stream, decoded at the edge). For the compressed encodings `sample_rate` is optional/ignored (the stream is self-describing; SDK support in Python ≥0.64.26 / Node ≥4.35.4) — for PCM it remains required (recent SDKs throw at construction if missing). |
@@ -93,7 +93,7 @@ Streaming is billed on **WebSocket-open duration per session**, and concurrent s
 
 ## Streaming Models
 
-Leave `speech_model` out unless the user asks for a specific model. This list is for reading existing code.
+Leave `speech_model` out unless the user asks for a specific model or a special case in `SKILL.md` ("Don't pin a speech model") applies. This list is mainly for reading existing code.
 
 ### assemblyai-stt-3-7-realtime-agent (default)
 
@@ -321,9 +321,9 @@ When `speaker_labels` is enabled, the server runs a refinement pass over the who
 
 ---
 
-## Context Carryover (Universal-3.6/3.5 Pro)
+## Context Carryover
 
-Universal-3.6 Pro and 3.5 Pro automatically carry prior **finalized** turns (`end_of_turn: true`) forward as context to improve accuracy on the next turn. This is **on by default** — no configuration required — and is per-session (closing the WebSocket clears it).
+The AssemblyAI-STT-3.7 realtime models and Universal-3.6/3.5 Pro automatically carry prior **finalized** turns (`end_of_turn: true`) forward as context to improve accuracy on the next turn. This is **on by default** — no configuration required — and is per-session (closing the WebSocket clears it).
 
 **Defaults:** context carryover enabled, up to **5** prior entries carried (controlled by `previous_context_n_turns`, server default `5`, range 0–100). Older entries drop first. Set `previous_context_n_turns: 0` at connection time to disable automatic context carryover entirely.
 
@@ -338,11 +338,11 @@ Two ways to set it:
 { "type": "UpdateConfiguration", "agent_context": "Sure — what date would you like to book?" }
 ```
 
-**Limits:** Universal-3.6/3.5 Pro only. Per-value cap 1750 chars (`agent_context` and `prompt`). Each `agent_context` you send is added to the carryover history as its own entry, interleaved with user turns, and counts against `previous_context_n_turns` (oldest entries drop first). So send each agent reply once, right after it's spoken. `previous_context_n_turns` is connect-time only and not in the Python/Node SDKs. Context carryover is included in the price (not billed separately).
+**Limits:** Not available on Universal Streaming. Per-value cap 1750 chars (`agent_context` and `prompt`). Each `agent_context` you send is added to the carryover history as its own entry, interleaved with user turns, and counts against `previous_context_n_turns` (oldest entries drop first). So send each agent reply once, right after it's spoken. `previous_context_n_turns` is connect-time only and not in the Python/Node SDKs. Context carryover is included in the price (not billed separately).
 
 ---
 
-## Voice Focus (Noise Suppression, Universal-3.6/3.5 Pro)
+## Voice Focus (Noise Suppression)
 
 Voice Focus isolates the primary voice and suppresses background chatter, keyboard clicks, fan hum, and room echo **before** the audio reaches the transcription model. Set the `voice_focus` connection parameter when you open the WebSocket. Pick the variant by how close the speaker is to the mic:
 
