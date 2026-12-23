@@ -253,7 +253,7 @@ for entity in transcript.entities:
 
 ### Chapters
 
-The top-level `auto_chapters=True` param is **deprecated**: a request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (see Summarization below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
+The top-level `auto_chapters=True` param is **deprecated**: a request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (see Summarization below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
 
 ### IAB Categories (Topic Detection)
 
@@ -281,7 +281,7 @@ for result in transcript.content_safety.results:
 
 ### Summarization
 
-The top-level `summarization=True` param is **deprecated**: a request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding summarization instead. Since 1.6.5 the SDK types it (`SummarizationRequest`, `SummarizationResponse`), so it goes through `TranscriptionConfig(speech_understanding=...)`:
+The top-level `summarization=True` param is **deprecated**: a request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding summarization instead. Since 1.6.5 the SDK types it (`SummarizationRequest`, `SummarizationResponse`), so it goes through `TranscriptionConfig(speech_understanding=...)`:
 
 ```python
 import assemblyai as aai

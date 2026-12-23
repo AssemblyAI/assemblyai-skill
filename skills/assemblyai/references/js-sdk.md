@@ -176,11 +176,11 @@ for (const entity of transcript.entities!) {
 
 ### Chapters
 
-The top-level `auto_chapters: true` param is **deprecated**: a request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
+The top-level `auto_chapters: true` param is **deprecated**: a request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
 
 ### Summarization
 
-The top-level `summarization: true` param is **deprecated**: a request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding summarization instead. Since 4.41.7 the SDK types it (`SummarizationRequest`, `SummarizationResponse`):
+The top-level `summarization: true` param is **deprecated**: a request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding summarization instead. Since 4.41.7 the SDK types it (`SummarizationRequest`, `SummarizationResponse`):
 
 ```typescript
 const transcript = await client.transcripts.transcribe({

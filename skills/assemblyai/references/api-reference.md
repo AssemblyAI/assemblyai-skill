@@ -42,11 +42,11 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | `speaker_labels` | boolean | Enable speaker diarization. Default `false`. |
 | `sentiment_analysis` | boolean | Enable sentiment analysis on each sentence. Default `false`. |
 | `entity_detection` | boolean | Enable entity detection. Default `false`. |
-| `auto_chapters` | boolean | **Deprecated; don't use.** A request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (topic sections with headlines and timestamps; see `speech-understanding.md`) instead. |
+| `auto_chapters` | boolean | **Deprecated; don't use.** A request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization` (topic sections with headlines and timestamps; see `speech-understanding.md`) instead. |
 | `iab_categories` | boolean | Enable IAB content category detection. Default `false`. |
 | `content_safety` | boolean | Enable content safety detection. Default `false`. |
 | `content_safety_confidence` | integer | Minimum confidence threshold (25-100) for content safety labels. |
-| `summarization` | boolean | **Deprecated; don't use.** A request that sets it gets a `400` on accounts created on or after December 9, 2026, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization`/`action_items` (see `speech-understanding.md`) or the LLM Gateway instead. |
+| `summarization` | boolean | **Deprecated; don't use.** A request that sets it gets a `400` on newer accounts, and stays on the previous speech model on older accounts. Use Speech Understanding `summarization`/`action_items` (see `speech-understanding.md`) or the LLM Gateway instead. |
 | `summary_model` | string | **Deprecated.** Model for summarization. |
 | `summary_type` | string | **Deprecated.** Type of summary. |
 | `redact_pii` | boolean | Enable PII redaction. Default `false`. |
