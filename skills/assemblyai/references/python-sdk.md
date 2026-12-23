@@ -613,7 +613,7 @@ See `references/dictation.md` for the endpoint, config limits, error shapes, and
 
 ## 13. Text-to-Speech (TTS, SDK ≥1.8.2)
 
-AssemblyAI's Text-to-Speech API converts text into studio-quality audio in 25 languages on the default model, `assemblyai-tts-1-1` (`assemblyai-tts-1` speaks six of them). Set `language` to the language of your text by its full English name, such as `language="japanese"`. Name the voice with `voice_id`: eleven built-in voices (`aai-jane` through `aai-vera`) come with the API, and the voice catalog adds more by the same `aai-` slug pattern, including `aai-montgomery`, the recommended voice. Leave `voice_id` out for the language's default voice.
+AssemblyAI's Text-to-Speech API converts text into studio-quality audio in 25 languages on the default model, `assemblyai-tts-1-1` (`assemblyai-tts-1` speaks six of them). Set `language` to the language of your text by its full English name, such as `language="japanese"`. Name the voice with `voice_id`: a voice catalog slug, such as `aai-montgomery`, the recommended voice, or a cloned voice's ID or slug. Leave `voice_id` out for the language's default voice.
 
 Requests route to `settings.tts_base_url` (`https://tts.us.assemblyai.com` by default; set `https://tts.eu.assemblyai.com` for EU data residency).
 
@@ -652,7 +652,7 @@ aai.settings.api_key = "YOUR_API_KEY"
 tts = aai.TextToSpeech()
 
 config = aai.TTSConfig(
-    voice_id="aai-michael",
+    voice_id="aai-montgomery",
     encoding=aai.TTSEncoding.pcm_mulaw,
     sample_rate=8000,
 )
@@ -671,7 +671,7 @@ import assemblyai as aai
 
 aai.settings.api_key = "YOUR_API_KEY"
 
-with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-alba")) as session:
+with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
     # Stream text in chunks, then flush; include the spaces
     session.generate("Streaming text ")
     session.generate("token by token from an LLM.")

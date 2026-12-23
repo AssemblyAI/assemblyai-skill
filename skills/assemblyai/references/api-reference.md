@@ -583,7 +583,7 @@ curl -X POST https://dictation.assemblyai.com/v1/transcribe/live \
 
 ## 18. Text-to-Speech API (Speech Synthesis)
 
-A dedicated REST and WebSocket service converting text into audio, with eleven built-in voices plus the voice catalog (recommended voice: `aai-montgomery`) and cloned voices, in 25 languages on the default model, `assemblyai-tts-1-1` (`assemblyai-tts-1` speaks six of them).
+A dedicated REST and WebSocket service converting text into audio, with voice catalog voices (recommended voice: `aai-montgomery`) and cloned voices, in 25 languages on the default model, `assemblyai-tts-1-1` (`assemblyai-tts-1` speaks six of them).
 
 | Endpoint | Host | Notes |
 |----------|------|-------|
