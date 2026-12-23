@@ -119,10 +119,6 @@ For any other language, start with its default voice in [Languages](#languages).
 
 The voice catalog has thousands of library voices across the 25 languages, named by the same `aai-` slug pattern, such as `aai-montgomery` and `aai-sara` (American English), `aai-lola` (British English), `aai-giovanni` (Italian), `aai-rafael` (Spanish) and `aai-estelle` (French). Browse them, with descriptions and samples, in the dashboard's Voice Library, or list them with `GET https://tts.us.assemblyai.com/v1/voices?scope=public` (same `Authorization` header). Without `scope`, the listing returns only your own cloned voices (`scope=owned`). The response is paginated: `{voices, has_more, next_cursor, total_count}`; pass `cursor=<next_cursor>` while `has_more` is true. Each entry has `slug`, `name`, `language`, `description` and `tags`. A catalog voice speaks its own language unless `language` is set. Do not guess slugs: an unknown one is refused with `voice_not_found`.
 
-### Built-in Voices
-
-Eleven AssemblyAI voices are built into the model: `aai-jane`, `aai-alba`, `aai-anna`, `aai-charles`, `aai-eve`, `aai-george`, `aai-jean`, `aai-mary`, `aai-michael`, `aai-paul` and `aai-vera`. They speak English by default, and any other language of the model when you set `language`.
-
 ### Cloned Voices
 
 Cloned voices are created in the AssemblyAI dashboard and named by their ID (a UUID) or slug in `voice_id`. A cloned voice belongs to the data zone it was created in and works **only on that zone's host**. On the other host it is refused with `voice_not_found`. Cloned voices expire 60 days after they were created or their biometric consent was last renewed. Only **before** expiry can the owner renew it, by sending `extend_biometric_consent: true` with the voice. An expired voice cannot be renewed (`voice_expired`): create it again from a new consented recording, which gives it a new ID. Delete one of your voices with `DELETE /v1/voices/{voice_id}` on its zone's TTS host (API key; returns `204`).
@@ -172,7 +168,7 @@ Send a JSON object with the following fields:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `text` | string | **Required** | The text to speak, 1 to 5,000 characters. |
-| `voice_id` | string | The language's default voice | Voice identifier: a library slug (`"aai-alba"`) or a cloned voice's ID or slug. |
+| `voice_id` | string | The language's default voice | Voice identifier: a library slug (`"aai-selena"`) or a cloned voice's ID or slug. |
 | `stream` | boolean | `true` | `true` streams the audio as it is generated; `false` buffers it until complete. |
 | `language` | string | The voice's own language, or `english` with no voice | Full English name, case-insensitive. One of 25; see [Languages](#languages). |
 | `model_id` | string | `assemblyai-tts-1-1` in every language | See [Models](#models). `assemblyai-tts-1` is the legacy opt-in. |
@@ -348,7 +344,7 @@ aai.settings.api_key = "YOUR_API_KEY"
 tts = aai.TextToSpeech()
 
 config = aai.TTSConfig(
-    voice_id="aai-michael",
+    voice_id="aai-arno",
     encoding=aai.TTSEncoding.pcm_mulaw,
     sample_rate=8000,
 )
@@ -367,7 +363,7 @@ import assemblyai as aai
 
 aai.settings.api_key = "YOUR_API_KEY"
 
-with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-alba")) as session:
+with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-selena")) as session:
     # speak() sends one text, flushes it, and yields its audio
     for chunk in session.speak("How can I assist you today?"):
         pass
@@ -451,14 +447,14 @@ const response = await client.tts.synthesize({
 // 2. Streamed synthesis
 const stream = await client.tts.stream({
   text: "Streaming audio chunks directly.",
-  voice_id: "aai-alba"
+  voice_id: "aai-selena"
 });
 for await (const chunk of stream) {
   // stream chunk
 }
 
 // 3. WebSocket session (session params are camelCase)
-const session = client.tts.session({ voiceId: "aai-michael" });
+const session = client.tts.session({ voiceId: "aai-arno" });
 await session.connect();
 
 for await (const chunk of session.speak("WebSocket speech synthesis.")) {
