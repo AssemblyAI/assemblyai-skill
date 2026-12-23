@@ -117,11 +117,11 @@ For any other language, start with its default voice in [Languages](#languages).
 
 ### Voice Catalog
 
-The voice catalog has thousands of library voices across the 25 languages, named by the same `aai-` slug pattern, such as `aai-montgomery` and `aai-sara` (American English), `aai-lola` (British English), `aai-giovanni` (Italian), `aai-rafael` (Spanish) and `aai-estelle` (French). Browse them, with descriptions and samples, in the dashboard's Voice Library, or list them with `GET https://tts.us.assemblyai.com/v1/voices?scope=public` (same `Authorization` header). Without `scope`, the listing returns only your own cloned voices (`scope=owned`). The response is paginated: `{voices, has_more, next_cursor, total_count}`; pass `cursor=<next_cursor>` while `has_more` is true. Each entry has `slug`, `name`, `language`, `description` and `tags`. A catalog voice speaks its own language unless `language` is set. Do not guess slugs: an unknown one is refused with `voice_not_found`.
+The voice catalog has thousands of library voices across the 25 languages, named by the same `aai-` slug pattern, such as `aai-montgomery` and `aai-sara` (American English), `aai-lola` (British English), `aai-giovanni` (Italian), `aai-rafael` (Spanish) and `aai-estelle` (French). Browse them, with descriptions and samples, in the dashboard's Voice Library, or list them with `GET https://tts.us.assemblyai.com/v1/voices?scope=public` (same `Authorization` header). Without `scope`, the listing returns only your own cloned voices (`scope=owned`). The response is paginated: `{voices, has_more, next_cursor, total_count}`; pass `cursor=<next_cursor>` while `has_more` is true. Each entry has `slug`, `name`, `language`, `description` and `tags`. A catalog voice speaks its own language unless `language` is set. Do not guess slugs: an unknown one is refused with `voice_not_found`. Catalog voices also have a UUID that works in `voice_id`; prefer the slug in code, since it says which voice it is.
 
 ### Cloned Voices
 
-Cloned voices are created in the AssemblyAI dashboard and named by their ID (a UUID) or slug in `voice_id`. A cloned voice belongs to the data zone it was created in and works **only on that zone's host**. On the other host it is refused with `voice_not_found`. Cloned voices expire 60 days after they were created or their biometric consent was last renewed. Only **before** expiry can the owner renew it, by sending `extend_biometric_consent: true` with the voice. An expired voice cannot be renewed (`voice_expired`): create it again from a new consented recording, which gives it a new ID. Delete one of your voices with `DELETE /v1/voices/{voice_id}` on its zone's TTS host (API key; returns `204`).
+Cloned voices are created in the AssemblyAI dashboard and named by their slug or ID (a UUID) in `voice_id`. Prefer the slug, but use the ID when code must stay tied to one exact clone: after a clone is deleted, its slug can be given to a new voice. A cloned voice belongs to the data zone it was created in and works **only on that zone's host**. On the other host it is refused with `voice_not_found`. Cloned voices expire 60 days after they were created or their biometric consent was last renewed. Only **before** expiry can the owner renew it, by sending `extend_biometric_consent: true` with the voice. An expired voice cannot be renewed (`voice_expired`): create it again from a new consented recording, which gives it a new ID. Delete one of your voices with `DELETE /v1/voices/{voice_id}` on its zone's TTS host (API key; returns `204`).
 
 ### Languages
 
@@ -193,7 +193,7 @@ Takes the `/v1/speech` body with these differences, and answers `text/event-stre
 
 ### Output Format
 
-The default output is **raw** mono signed 16-bit little-endian PCM at 24 kHz with no header (`Content-Type: audio/pcm;rate=24000;channels=1`), not a playable WAV file. Ask for `"container": "wav"` to get a file a player opens, or play raw PCM with `ffplay -f s16le -ar 24000 -ac 1 speech.pcm`. G.711 is `audio/PCMU` / `audio/PCMA`, and MP3 is `audio/mpeg`.
+The default output is **raw** mono signed 16-bit little-endian PCM at 24 kHz with no header (`Content-Type: audio/pcm;rate=24000;channels=1`), not a playable WAV file. Ask for `"container": "wav"` to get a file a player opens, or play raw PCM with `ffplay -f s16le -ar 24000 -ac 1 speech.pcm`. A browser can't play raw audio from an `<audio>` element or a `Blob`: add a WAV header, or decode the samples yourself. WebSocket sessions have no WAV option, so this applies to all session audio; take the sample rate from `Begin.configuration.sample_rate`. G.711 is `audio/PCMU` / `audio/PCMA`, and MP3 is `audio/mpeg`.
 
 ### Response Headers (`X-TTS-*`)
 
@@ -245,6 +245,10 @@ The socket opens before the server checks the credential and parameters: a faile
 | `Cancelled` | `audio_duration_seconds` |
 | `Termination` | `session_duration_seconds`, `total_input_char_length`, `audio_duration_seconds`, `voice_expires_at` |
 | `Error` | `error_code`, `error`, `error_type`, `retryable`, `param`, `retry_after_seconds` |
+
+`flush_id` starts at `0` and each `Flush` takes the next one. Ids can skip after a `Cancel`, so read them from the frames instead of counting. Ignore frame types you don't recognize: the protocol may add some.
+
+Without an SDK, Python needs `websockets` 14 or newer, which takes the `Authorization` header in `additional_headers`.
 
 **Close codes**:
 
@@ -402,6 +406,8 @@ with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
 
 Audio chunks are `bytes`. The session reads frames on its own thread, so `generate()`, `flush()` and `cancel()` can be called from another thread, and the session stays open after `cancel()` for the next reply. Read a flushed request's audio with `session.audio(flush_id)`, using the id `flush()` returned. `audio()` with no id reads the request still being written: call it that way only from another thread while `generate()` is still sending. After `flush()`, it waits for a request that never comes. Between replies further apart than the 120 s idle timeout, call `session.keep_alive()`.
 
+`session.begin` is the `Begin` frame: `session.begin.id` is the session id to quote to support, and `session.begin.configuration` has the settings in effect. After the `with` block, `session.termination` is the session's summary (`total_input_char_length` is the billed characters), or `None` if the session didn't end cleanly.
+
 ### 5. Async Support (`AsyncTextToSpeech`, `AsyncTTSSession`)
 
 ```python
@@ -466,6 +472,8 @@ await session.close();
 // 4. Temporary token for a browser session (server-side)
 const token = await client.tts.createTemporaryToken({ expires_in_seconds: 60 });
 ```
+
+To stream text from an LLM with barge-in (`generate()`, `flush()`, `audio(flushId)`, `cancel()`), and for what `synthesize()`, `connect()` and `close()` return, see the Text-to-Speech section of `references/js-sdk.md`.
 
 Audio chunks are `Uint8Array`. Session params also take `language`, `sampleRate` and `encoding`; `session.keepAlive()` restarts the idle timeout. Failures throw `TextToSpeechError` (`errorCode`, `status`, `param`, `retryable`, `retryAfter`, `requestId`, `closeCode`, `body`), exported from `"assemblyai"`.
 

@@ -681,7 +681,7 @@ with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
         pass
 ```
 
-Pass `audio()` the id `flush()` returned. With no id it reads the request still being written, so after `flush()` it waits for a request that never comes.
+Pass `audio()` the id `flush()` returned. With no id it reads the request still being written, so after `flush()` it waits for a request that never comes. `session.begin.id` is the session id, and after the `with` block `session.termination` is the session's summary, or `None`.
 
 See `references/text-to-speech.md` for full voice lists, temporary token minting, error codes, and options.
 
