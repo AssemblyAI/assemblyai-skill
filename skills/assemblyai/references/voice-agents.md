@@ -17,11 +17,26 @@ Read the matching repo before building a LiveKit or Pipecat agent from scratch, 
 
 ## Recommended Model
 
-**`assemblyai-stt-3-7-realtime-agent`** (AssemblyAI-STT-3.7-Realtime-Agent) is the model for voice agents and the raw streaming API's default: on a direct WebSocket, leave `speech_model` out. **In LiveKit and Pipecat, set it explicitly**, because the plugin chooses the model and older releases default to an older one:
+**`assemblyai-stt-3-7-realtime-agent`** (AssemblyAI-STT-3.7-Realtime-Agent) is the model for voice agents and the raw streaming API's default: on a direct WebSocket, leave `speech_model` out. **In LiveKit and Pipecat, leave the model out too.** There the plugin chooses the model, so what matters is the plugin version. These versions and later default to the newest model:
 
-- LiveKit Python plugin: needs `livekit-agents` **1.8.12+**; default from **1.9.0** (1.8.12 and 1.8.13 default to `universal-3-6-pro`)
-- Pipecat: needs `pipecat-ai` **1.17.0+**, where it's also the default
-- LiveKit Node plugin (`@livekit/agents-plugin-assemblyai`): the option is `speechModel`, not `model`. It accepts the 3.7 model from **1.10.1** and defaults to it from **1.11.0** (1.10.1 defaults to `universal-3-5-pro`)
+- LiveKit Python: `livekit-agents` **1.9.0+**
+- LiveKit Node: `@livekit/agents-plugin-assemblyai` **1.11.0+**
+- Pipecat: `pipecat-ai` **1.17.0+**
+
+Older versions default to an older model, so upgrade the plugin instead of naming a model. In an existing project, tell the developer before you change a plugin version it has locked: say which version it has, which one it needs and why.
+
+### If the project can't upgrade its plugin
+
+This is the only case where you name the model in a LiveKit or Pipecat STT plugin without the user asking for a specific one. Use `assemblyai-stt-3-7-realtime-agent`, on these versions:
+
+- `livekit-agents` **1.8.12 and 1.8.13**: `assemblyai.STT(model="assemblyai-stt-3-7-realtime-agent", ...)`. Without it they default to `universal-3-6-pro`.
+- `@livekit/agents-plugin-assemblyai` **1.10.1**: the option is `speechModel`, as in `speechModel: 'assemblyai-stt-3-7-realtime-agent'`. Without it, it defaults to `universal-3-5-pro`.
+
+Earlier versions, and every `pipecat-ai` release before 1.17.0, don't support that name: they raise an error when it's combined with options such as `prompt`. They need the upgrade. Remove the model name again once the project upgrades.
+
+LiveKit Inference is separate: its strings must name a model, as in `stt="assemblyai/assemblyai-stt-3-7-realtime-agent"`.
+
+### Model comparison
 
 The table below compares it with the deprecated Universal-Streaming models, which retire Feb 1, 2027 (`universal-3-6-pro` is still GA).
 
@@ -68,8 +83,8 @@ Low `min_turn_silence` can split entities (phone numbers, emails) across turns. 
 ### Setup
 
 ```bash
-# assemblyai-stt-3-7-realtime-agent needs livekit-agents 1.8.12+;
-# it's the plugin's default model from 1.9.0.
+# livekit-agents 1.9.0+ defaults to the newest STT model.
+# Older versions default to an older model, so upgrade the plugin instead of naming a model.
 # assemblyai.TTS needs livekit-plugins-assemblyai 1.8.9+; 1.9.2+ is recommended for new projects.
 # An existing 1.8.9+ project doesn't need to upgrade to add TTS.
 pip install "livekit-agents[assemblyai,silero,codecs]>=1.9.2,<2" python-dotenv
@@ -103,9 +118,7 @@ async def entrypoint(ctx: agents.JobContext):
             endpointing={"min_delay": 0},  # CRITICAL: avoid additive 500ms delay
         ),
         stt=assemblyai.STT(
-            # Explicit because the plugin, not the server, picks the default model,
-            # and livekit-agents releases before 1.9.0 default to an older one.
-            model="assemblyai-stt-3-7-realtime-agent",
+            # No model on purpose: the plugin picks the newest one. Don't add one from memory.
             mode="balanced",  # use the API's preset instead of the plugin's 100ms windows
             vad_threshold=0.3,
             # continuous_partials defaults to True: ~1s partials during long turns. Set False for ~3s.
@@ -134,7 +147,10 @@ session = AgentSession(
         turn_detection=MultilingualModel(),
         endpointing={"min_delay": 0.5, "max_delay": 3.0},
     ),
-    stt=assemblyai.STT(model="assemblyai-stt-3-7-realtime-agent", vad_threshold=0.3),  # explicit: older plugin releases default to an older model
+    stt=assemblyai.STT(
+        # No model on purpose: the plugin picks the newest one. Don't add one from memory.
+        vad_threshold=0.3,
+    ),
     vad=silero.VAD.load(activation_threshold=0.3),
 )
 ```
@@ -174,7 +190,7 @@ japanese_tts = assemblyai.TTS(
 | The plugin sends **100ms** `min_turn_silence`/`max_turn_silence` on U3 Pro models unless you set `mode` (API `balanced` default is 128/1280ms). `max_turn_silence` has no default of its own: when unset, the plugin sends it equal to `min_turn_silence`, even with `mode` set | In STT mode, pass `mode="balanced"` (the plugin then drops its 100ms windows) or set both silences explicitly (e.g. `min_turn_silence=128, max_turn_silence=1280`). Don't set only `min_turn_silence` |
 | `endpointing.min_delay` adds **500ms** on top of AssemblyAI endpointing | Set `endpointing={"min_delay": 0}` inside `TurnHandlingOptions` in STT mode |
 | Silero VAD default threshold is 0.5, AssemblyAI's U3 Pro default is 0.2 | Set both to 0.3 (`vad_threshold=0.3` on the STT, `activation_threshold=0.3` on Silero). A mismatch creates a dead zone that delays interruption |
-| `assemblyai-stt-3-7-realtime-agent` rejected with a validation error | Needs `livekit-agents` **1.8.12+**. It's the plugin's `model` default from 1.9.0; 1.8.12 and 1.8.13 default to `universal-3-6-pro`, so pass it explicitly. LiveKit Inference: `stt="assemblyai/assemblyai-stt-3-7-realtime-agent"` |
+| Plugin runs an older STT model, or raises an error when you name `assemblyai-stt-3-7-realtime-agent` | The plugin is out of date. Upgrade to `livekit-agents` **1.9.0+** and leave `model` out. If the project can't upgrade, see "If the project can't upgrade its plugin" above |
 | Old API: `turn_detection="stt"` directly on `AgentSession` | Use `turn_handling=TurnHandlingOptions(turn_detection="stt", ...)` (livekit-agents v1.5+) |
 | `continuous_partials` defaults to **`true`** (both the API and the LiveKit plugin, as of June 2026) | ~1s partials during long turns. `continuous_partials=False` slows mid-turn partials to ~3s |
 | TTS runs on the older `assemblyai-tts-1`, or a newer language such as Japanese is refused | `livekit-plugins-assemblyai` **1.9.1 and earlier** send `assemblyai-tts-1` unless you set `model`. Pass `model="assemblyai-tts-1-1"`, or use **1.9.2+**, where it is the default |
@@ -193,14 +209,15 @@ LiveKit automatically forwards the agent's spoken replies to the STT as `agent_c
 ### Setup
 
 ```bash
-# assemblyai-stt-3-7-realtime-agent needs pipecat-ai 1.17.0+, where it's also the default model
+# pipecat-ai 1.17.0+ defaults to the newest STT model.
+# Older versions default to an older model, so upgrade the plugin instead of naming a model.
 # AssemblyAITTSService needs 1.15.0+.
 pip install "pipecat-ai[assemblyai,openai,silero]>=1.17"
 # or swap the LLM provider:
 pip install "pipecat-ai[assemblyai,anthropic,silero]>=1.17"
 ```
 
-Configure the service with `settings=AssemblyAISTTService.Settings(...)`. The older `connection_params=AssemblyAIConnectionParams(...)` is **deprecated** (removed in Pipecat 2.0), and it can't carry newer fields like `mode`, `voice_focus`, `language_codes`, or `agent_context`. The service's `model` default is `assemblyai-stt-3-7-realtime-agent` from `pipecat-ai` 1.17.0; older releases default to an older model, so **pass `model="assemblyai-stt-3-7-realtime-agent"`** to keep an older install from deciding.
+Configure the service with `settings=AssemblyAISTTService.Settings(...)`. The older `connection_params=AssemblyAIConnectionParams(...)` is **deprecated** (removed in Pipecat 2.0), and it can't carry newer fields like `mode`, `voice_focus`, `language_codes`, or `agent_context`. **Leave `model` out**: from `pipecat-ai` **1.17.0** the service defaults to the newest model. Older versions default to an older model, so upgrade the plugin instead of naming a model.
 
 ### Turn Detection Modes
 
@@ -214,7 +231,7 @@ from pipecat.services.assemblyai.stt import AssemblyAISTTService
 stt = AssemblyAISTTService(
     api_key=os.getenv("ASSEMBLYAI_API_KEY"),
     settings=AssemblyAISTTService.Settings(
-        model="assemblyai-stt-3-7-realtime-agent",  # explicit: pipecat-ai before 1.17 defaults to an older model
+        # No model on purpose: the plugin picks the newest one. Don't add one from memory.
         mode="balanced",  # or set min_turn_silence / max_turn_silence explicitly
     ),
     vad_force_turn_endpoint=False,  # AssemblyAI controls turns
@@ -227,7 +244,7 @@ stt = AssemblyAISTTService(
 stt = AssemblyAISTTService(
     api_key=os.getenv("ASSEMBLYAI_API_KEY"),
     settings=AssemblyAISTTService.Settings(
-        model="assemblyai-stt-3-7-realtime-agent",
+        # No model on purpose: the plugin picks the newest one. Don't add one from memory.
         min_turn_silence=100,
     ),
     vad_force_turn_endpoint=True,  # Default — Pipecat's VAD + Smart Turn control turns
@@ -242,7 +259,7 @@ In Pipecat mode, VAD + Smart Turn analyzer controls endpointing. `max_turn_silen
 stt = AssemblyAISTTService(
     api_key=os.getenv("ASSEMBLYAI_API_KEY"),
     settings=AssemblyAISTTService.Settings(
-        model="assemblyai-stt-3-7-realtime-agent",
+        # No model on purpose: the plugin picks the newest one. Don't add one from memory.
         keyterms_prompt=["Xiomara", "Saoirse", "Pipecat", "AssemblyAI"],
         prompt="Dental office scheduling call.",  # combinable with keyterms_prompt on U3 Pro models
     ),
@@ -273,7 +290,7 @@ In `pipecat-ai` 1.12, only `agent_context` and `language_codes` are applied **li
 stt = AssemblyAISTTService(
     api_key=os.getenv("ASSEMBLYAI_API_KEY"),
     settings=AssemblyAISTTService.Settings(
-        model="assemblyai-stt-3-7-realtime-agent",
+        # No model on purpose: the plugin picks the newest one. Don't add one from memory.
         speaker_labels=True,
     ),
     speaker_format="<Speaker {speaker}>{text}</Speaker {speaker}>",

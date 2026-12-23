@@ -17,7 +17,7 @@ Optional header `AssemblyAI-Version` pins the API version (defaults to the lates
 
 ### Connection Query Parameters
 
-**Leave `speech_model` out.** The server default is the newest streaming model, `assemblyai-stt-3-7-realtime-agent` (AssemblyAI-STT-3.7-Realtime-Agent), and naming a model from memory pins an older one. Unrecognized or misspelled query params are **ignored, not rejected**, so check `Begin.configuration.model` to see which model you got. LiveKit and Pipecat are the exception: their plugins choose the model themselves (see `voice-agents.md`).
+**Leave `speech_model` out.** The server default is the newest streaming model, `assemblyai-stt-3-7-realtime-agent` (AssemblyAI-STT-3.7-Realtime-Agent), and naming a model from memory pins an older one. Unrecognized or misspelled query params are **ignored, not rejected**, so check `Begin.configuration.model` to see which model you got. In LiveKit and Pipecat the plugin chooses the model, not the server: leave the model out there too and keep the plugin current (see `voice-agents.md`).
 
 Parameters below marked **U3.6/3.5 Pro** were documented for `universal-3-6-pro` and `universal-3-5-pro`. The docs group the AssemblyAI-STT-3.7 realtime models with `universal-3-6-pro` for these parameters, but some defaults differ on 3.7 (for example `interruption_delay` defaults to `0` in every `mode` on `assemblyai-stt-3-7-realtime-agent`). Check https://www.assemblyai.com/docs/streaming/turn-detection before relying on an exact default.
 
@@ -100,7 +100,7 @@ Leave `speech_model` out unless the user asks for a specific model. This list is
 - AssemblyAI-STT-3.7-Realtime-Agent. The server default when `speech_model` is omitted, and the most accurate model for voice agents
 - **32 languages** with native (mid-sentence) code-switching: Afrikaans, Arabic, Cantonese, Catalan, Danish, Dutch, English, Estonian, Finnish, French, Galician, German, Hebrew, Hindi, Italian, Japanese, Korean, Mandarin, Marathi, Norwegian, Norwegian Nynorsk, Persian, Portuguese, Romanian, Russian, Spanish, Swedish, Turkish, Urdu, Vietnamese, Xhosa, Zulu
 - Contextual `prompt` and `keyterms_prompt`, context carryover, Voice Focus, diarization, PII redaction, Medical Mode
-- Integrations: LiveKit `livekit-agents` **1.8.12+** (plugin default from **1.9.0**; LiveKit Inference `stt="assemblyai/assemblyai-stt-3-7-realtime-agent"`), `pipecat-ai` **1.17.0+** (service default there). Older plugin releases default to an older model, so set `model` explicitly in those frameworks
+- Integrations: the default STT model from `livekit-agents` **1.9.0**, `@livekit/agents-plugin-assemblyai` **1.11.0** (LiveKit Node) and `pipecat-ai` **1.17.0**. Leave the model out in all three. Older versions default to an older model, so upgrade the plugin instead of naming a model; if the project can't upgrade, see `voice-agents.md`. LiveKit Inference must name it: `stt="assemblyai/assemblyai-stt-3-7-realtime-agent"`
 
 ### assemblyai-stt-3-7-realtime
 
