@@ -652,7 +652,7 @@ aai.settings.api_key = "YOUR_API_KEY"
 tts = aai.TextToSpeech()
 
 config = aai.TTSConfig(
-    voice_id="aai-arno",
+    voice_id="aai-montgomery",
     encoding=aai.TTSEncoding.pcm_mulaw,
     sample_rate=8000,
 )
@@ -671,7 +671,7 @@ import assemblyai as aai
 
 aai.settings.api_key = "YOUR_API_KEY"
 
-with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-selena")) as session:
+with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
     # Stream text in chunks, then flush; include the spaces
     session.generate("Streaming text ")
     session.generate("token by token from an LLM.")

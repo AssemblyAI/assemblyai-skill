@@ -168,7 +168,7 @@ Send a JSON object with the following fields:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `text` | string | **Required** | The text to speak, 1 to 5,000 characters. |
-| `voice_id` | string | The language's default voice | Voice identifier: a library slug (`"aai-selena"`) or a cloned voice's ID or slug. |
+| `voice_id` | string | The language's default voice | Voice identifier: a library slug (`"aai-montgomery"`) or a cloned voice's ID or slug. |
 | `stream` | boolean | `true` | `true` streams the audio as it is generated; `false` buffers it until complete. |
 | `language` | string | The voice's own language, or `english` with no voice | Full English name, case-insensitive. One of 25; see [Languages](#languages). |
 | `model_id` | string | `assemblyai-tts-1-1` in every language | See [Models](#models). `assemblyai-tts-1` is the legacy opt-in. |
@@ -344,7 +344,7 @@ aai.settings.api_key = "YOUR_API_KEY"
 tts = aai.TextToSpeech()
 
 config = aai.TTSConfig(
-    voice_id="aai-arno",
+    voice_id="aai-montgomery",
     encoding=aai.TTSEncoding.pcm_mulaw,
     sample_rate=8000,
 )
@@ -363,7 +363,7 @@ import assemblyai as aai
 
 aai.settings.api_key = "YOUR_API_KEY"
 
-with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-selena")) as session:
+with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
     # speak() sends one text, flushes it, and yields its audio
     for chunk in session.speak("How can I assist you today?"):
         pass
@@ -447,14 +447,14 @@ const response = await client.tts.synthesize({
 // 2. Streamed synthesis
 const stream = await client.tts.stream({
   text: "Streaming audio chunks directly.",
-  voice_id: "aai-selena"
+  voice_id: "aai-montgomery"
 });
 for await (const chunk of stream) {
   // stream chunk
 }
 
 // 3. WebSocket session (session params are camelCase)
-const session = client.tts.session({ voiceId: "aai-arno" });
+const session = client.tts.session({ voiceId: "aai-montgomery" });
 await session.connect();
 
 for await (const chunk of session.speak("WebSocket speech synthesis.")) {
