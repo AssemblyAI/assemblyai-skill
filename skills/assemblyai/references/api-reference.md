@@ -32,21 +32,21 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | Parameter | Type | Description |
 |---|---|---|
 | `audio_url` | string | **Required.** URL of the audio file to transcribe. Can be a public URL or an `upload_url` from the upload endpoint. |
-| `speech_models` | array | **Optional.** Priority-ordered list of speech models. First supported model is used; falls back to the next. **If omitted, defaults to `["universal-3-5-pro", "universal-2"]`** for accounts created on/after July 7, 2026 — all remaining accounts switch to this default on **September 2, 2026** (from that date `["universal-3-pro"]` returns an error). The enum now accepts only `universal-3-5-pro` and `universal-2` — `universal-3-pro` was removed (superseded by `universal-3-5-pro`). The `speech_model_used` response field reports which model actually ran. |
-| `prompt` | string | For Universal-3.5 Pro, a contextual *description* of the audio (domain → scenario → full detail), **not** formatting/behavioral instructions (those are ignored). **Complementary with `keyterms_prompt`** — both can be set together. |
-| `keyterms_prompt` | array | List of key terms/phrases (strings) to boost recognition accuracy — up to **1000** terms for Universal-3.5 Pro, **200** for Universal-2, max **6 words per phrase**. **Complementary with `prompt`** — both can be set together. |
+| `speech_models` | array | **Optional — leave it out.** Omitted, the API normally uses the newest model, `assemblyai-stt-3-7`; some older accounts have an earlier default. An explicit list always overrides that default, so a pinned model stays pinned after newer ones ship. Set it only when the user asks for a specific model, as `["assemblyai-stt-3-7"]` in a new project on an account whose default isn't 3.7 (see "Older accounts" in `SKILL.md`), or as `["assemblyai-stt-3-7", "universal-2"]` with `language_detection` so languages outside 3.7's 32 fall back to Universal-2 (3.7 takes priority wherever it appears in the list). `universal-3-5-pro` and `universal-3-pro` are **deprecated**. The `speech_model_used` response field reports which model actually ran. |
+| `prompt` | string | A contextual *description* of the audio (domain → scenario → full detail), **not** formatting/behavioral instructions (those are ignored). **Complementary with `keyterms_prompt`** — both can be set together. |
+| `keyterms_prompt` | array | List of key terms/phrases (strings) to boost recognition accuracy — up to **1000** terms for AssemblyAI-STT-3.7, **200** for Universal-2, max **6 words per phrase**. **Complementary with `prompt`** — both can be set together. |
 | `language_code` | string | Language code (e.g., `"en_us"`, `"es"`, `"fr"`). Defaults to `"en_us"`. |
-| `language_detection` | boolean | Enable automatic language detection. Default `false`. |
+| `language_detection` | boolean | Enable automatic language detection. Default `false`. With no `speech_models`, AssemblyAI-STT-3.7 never falls back to Universal-2 for a detected language it doesn't support; add `speech_models: ["assemblyai-stt-3-7", "universal-2"]` for full 99-language coverage. |
 | `language_detection_options` | object | Options for language detection: `expected_languages` (array of language codes), `fallback_language` (string), `code_switching` (boolean, Universal-2 only), `code_switching_confidence_threshold` (float, default 0.3). |
 | `language_confidence_threshold` | float | Minimum confidence threshold for language detection (0-1). |
 | `speaker_labels` | boolean | Enable speaker diarization. Default `false`. |
 | `sentiment_analysis` | boolean | Enable sentiment analysis on each sentence. Default `false`. |
 | `entity_detection` | boolean | Enable entity detection. Default `false`. |
-| `auto_chapters` | boolean | **Deprecated.** Use Speech Understanding `summarization` (chaptered summary; see `speech-understanding.md`) or the LLM Gateway instead. |
+| `auto_chapters` | boolean | **Deprecated; don't use.** Use Speech Understanding `summarization` (topic sections with headlines and timestamps; see `speech-understanding.md`) instead. |
 | `iab_categories` | boolean | Enable IAB content category detection. Default `false`. |
 | `content_safety` | boolean | Enable content safety detection. Default `false`. |
 | `content_safety_confidence` | integer | Minimum confidence threshold (25-100) for content safety labels. |
-| `summarization` | boolean | **Deprecated.** Use Speech Understanding `summarization`/`action_items` (see `speech-understanding.md`) or the LLM Gateway instead. |
+| `summarization` | boolean | **Deprecated; don't use.** Use Speech Understanding `summarization`/`action_items` (see `speech-understanding.md`) or the LLM Gateway instead. |
 | `summary_model` | string | **Deprecated.** Model for summarization. |
 | `summary_type` | string | **Deprecated.** Type of summary. |
 | `redact_pii` | boolean | Enable PII redaction. Default `false`. |
@@ -58,7 +58,7 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | `redact_pii_return_unredacted` | boolean | When `true`, returns the original unredacted transcript alongside the redacted one in a single request. Response then includes `unredacted_text`, `unredacted_words`, and `unredacted_utterances`. Default `false`. |
 | `redact_static_entities` | object | Literal find-and-replace redaction layered on top of standard PII redaction. Maps a custom label to a list of exact terms, e.g. `{"INTERNAL_TOOL": ["Bearclaw", "Cubclaw"]}`. Requires `redact_pii: true` (else 400); matched terms are also redacted in audio when `redact_pii_audio` is on. |
 | `filter_profanity` | boolean | Filter profanity from transcript text. Default `false`. |
-| `disfluencies` | boolean | Include disfluencies (um, uh, etc.) in transcript. Default `false`. |
+| `disfluencies` | boolean | Include disfluencies (um, uh, etc.) in transcript. Default depends on the model: `true` whenever `assemblyai-stt-3-7` is in `speech_models` or runs as the default, `false` on Universal-2. On 3.7, `true` also keeps repetitions, stutters, and false starts. |
 | `multichannel` | boolean | Enable multichannel transcription. Default `false`. |
 | `custom_spelling` | array | Array of custom spelling rules. See Custom Spelling section. |
 | `webhook_url` | string | URL to receive a webhook when transcription completes. |
@@ -68,10 +68,10 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | `speech_understanding` | object | Enable Speech Understanding inline. Features nest under `speech_understanding.request` (the `request` wrapper is required): `translation`, `speaker_identification`, and/or `custom_formatting`. See `speech-understanding.md`. |
 | `speakers_expected` | integer | Hint for number of speakers (diarization). Deprecated in favor of `speaker_options`. |
 | `speaker_options` | object | Diarization options: `min_speakers_expected` (int, default 1), `max_speakers_expected` (int). |
-| `temperature` | float | 0–1. Controls randomness. Universal-3.5 Pro only. |
-| `domain` | string | Domain-specific model variant. `"medical-v1"` enables Medical Mode (EN, ES, DE, FR). Supported on Universal-3.5 Pro and Universal-2. |
-| `remove_audio_tags` | string | Remove inline annotations from the transcript. `"all"` removes all (audio event markers and speaker cues); `"speaker"` removes only speaker cues while keeping other annotations. Universal-3.5 Pro only. |
-| `language_codes` | array | List of language codes for code-switching (must include `"en"`). Universal-3.5 Pro only. |
+| `temperature` | float | 0–1. Controls randomness. |
+| `domain` | string | Domain-specific model variant. `"medical-v1"` enables Medical Mode (EN, ES, DE, FR). Supported on AssemblyAI-STT-3.7 and Universal-2. |
+| `remove_audio_tags` | string | Remove inline annotations from the transcript. `"all"` removes all (audio event markers and speaker cues); `"speaker"` removes only speaker cues while keeping other annotations. Not for Universal-2. |
+| `language_codes` | array | Restrict transcription to known languages. On AssemblyAI-STT-3.7, any number of its languages (English not required; `["es"]` behaves like `language_code: "es"`). On Universal-2, at most two, one of them `"en"`. Can't be combined with `language_code` or `language_detection`. |
 | `audio_start_from` | integer | Start transcription from this time offset, in **milliseconds**. |
 | `audio_end_at` | integer | End transcription at this time offset, in **milliseconds**. |
 | `speech_threshold` | float | Confidence threshold (0-1) for filtering low-confidence speech. Requires at least **30 seconds** of audio. |
@@ -105,7 +105,7 @@ The transcript response may include an optional `metadata` object with additiona
   "metadata": {
     "domain_used": null,
     "warnings": [
-      { "message": "'ur' is not supported in universal-3-5-pro — transcription is handled by universal-2. To silence this warning, set speech_models: [\"universal-3-5-pro\", \"universal-2\"]." }
+      { "message": "<description of what was skipped or rerouted>" }
     ]
   }
 }
@@ -236,16 +236,17 @@ Set `multichannel: true` to transcribe each audio channel independently.
 
 Code switching allows transcription of audio that switches between multiple languages.
 
-### Universal-3.5 Pro
+### AssemblyAI-STT-3.7 (default)
 
-Code-switching across its 18 languages is native — no configuration required. Optionally set `language_detection: true` to have the detected language reported, and mention the languages in the contextual `prompt` (e.g., "The speaker switches between English and Spanish") to reinforce steering.
+Code-switching across its 32 languages is native — no configuration required. To limit it to a known set, use `language_codes` (any number of 3.7's languages; can't be combined with `language_code` or `language_detection`). Optionally set `language_detection: true` to have the detected language reported, and mention the languages in the contextual `prompt` (e.g., "The speaker switches between English and Spanish") to reinforce steering.
 
 ### Universal-2
 
-Set `code_switching: true` inside `language_detection_options`, along with an optional `code_switching_confidence_threshold` (default `0.3`):
+`code_switching` and `code_switching_confidence_threshold` in `language_detection_options` apply only when Universal-2 transcribes the audio; they have no effect on AssemblyAI-STT-3.7. They matter in a 99-language setup where Universal-2 handles the languages 3.7 doesn't support:
 
 ```json
 {
+  "speech_models": ["assemblyai-stt-3-7", "universal-2"],
   "language_detection": true,
   "language_detection_options": {
     "code_switching": true,
@@ -258,7 +259,7 @@ Set `code_switching: true` inside `language_detection_options`, along with an op
 
 ## 12. Language Detection
 
-Set `language_detection: true` to automatically detect the spoken language.
+Set `language_detection: true` to automatically detect the spoken language. With no `speech_models`, AssemblyAI-STT-3.7 transcribes every file and doesn't fall back for languages outside its 32; set `speech_models: ["assemblyai-stt-3-7", "universal-2"]` when the audio can be in any of Universal-2's 99 languages.
 
 ### Options
 
@@ -376,7 +377,7 @@ curl -s -X POST "https://api.assemblyai.com/v2/transcript" \
 
 ## 16. Sync STT API (Short-Form Audio)
 
-A separate **synchronous** endpoint for clips between **80ms and 120s** — submit audio and receive the transcript in a single request/response, with no polling, no transcript ID, and no upload step. Distinct service from the async REST API above.
+A separate **synchronous** endpoint for clips between **80ms and 20 minutes** (120s through the SDKs, see Audio Requirements) — submit audio and receive the transcript in a single request/response, with no polling, no transcript ID, and no upload step. Distinct service from the async REST API above.
 
 ### Endpoint
 
@@ -397,7 +398,7 @@ Routes are versioned as of July 2026 — the unprefixed `/transcribe` still work
 | Header | Required | Notes |
 |--------|----------|-------|
 | `Authorization` | Yes | `YOUR_API_KEY` — `Bearer ` prefix is *optionally* accepted here. Alternatively pass `?token=YOUR_API_KEY`. |
-| `X-AAI-Model` | Yes | Model to use. The current quickstart uses **`universal-3-5-pro`**; `u3-sync-pro` (Universal-3 Pro) is also accepted (it's the value in the formal `sync-api.yaml` enum). |
+| `X-AAI-Model` | Yes | Use **`universal-3-6-pro`**. `universal-3-5-pro` is retired for Sync: requests that name it, or its legacy aliases `u3-sync-pro` and `u3-pro`, route to `universal-3-6-pro`. |
 
 ### Request Body (`multipart/form-data`)
 
@@ -441,12 +442,14 @@ Word `start` / `end` (integer **milliseconds** — same field names as the async
 
 | Constraint | Value |
 |------------|-------|
-| Duration | 80ms – 120s |
-| Max file size | 40 MB |
+| Duration | 80ms – 20 minutes on `/v1/transcribe`; at most 120s on `/v1/transcribe/live` |
+| Max file size | 256 MB |
 | Sample width | 16-bit only |
 | Channels | Mono or stereo (stereo down-mixed) |
 | Sample rates | 8000, 16000, 22050, 24000, 32000, 44100, 48000 Hz |
 | Formats | WAV (`audio/wav`) or raw PCM S16LE (`audio/pcm`) |
+
+The Python and Node SDKs send every request, `transcribe()` included, to `/v1/transcribe/live`, so their limit is 120s. For a longer clip, post it to `/v1/transcribe` over HTTP.
 
 ### Error Codes
 
@@ -458,11 +461,11 @@ Errors return JSON with either `error_code` + `message` (audio/capacity/inferenc
 | 400 | `audio_too_short` | Audio below 80ms |
 | 400 | `bad_request` | Missing `audio` part, invalid config JSON, or field limits exceeded |
 | 401 | — | Missing or invalid API key |
-| 413 | `audio_too_large` | Duration > 120s or file > 40 MB |
+| 413 | `audio_too_large` | Duration > 20 minutes on `/v1/transcribe` or > 120s on `/v1/transcribe/live`, or file > 256 MB |
 | 415 | `unsupported_media_type` | Unsupported format, non-16-bit audio, or unsupported sample rate |
 | 429 | — | Rate limit exceeded — retry after `Retry-After` header |
 | 503 | `capacity_exceeded` / `service_unavailable` | At concurrency cap, or model cold-starting — retry after `Retry-After` |
-| 504 | `inference_timeout` | Exceeded the **30s** per-request deadline |
+| 504 | `inference_timeout` | Exceeded the per-request deadline: **30s** on `/v1/transcribe`, 300s on `/v1/transcribe/live` |
 | 500 | `inference_error` | Internal model error |
 
 ### Example
@@ -470,12 +473,12 @@ Errors return JSON with either `error_code` + `message` (audio/capacity/inferenc
 ```bash
 curl -X POST https://sync.assemblyai.com/v1/transcribe \
   -H 'Authorization: YOUR_API_KEY' \
-  -H 'X-AAI-Model: universal-3-5-pro' \
+  -H 'X-AAI-Model: universal-3-6-pro' \
   -F 'audio=@sample.wav;type=audio/wav' \
   -F 'config={"prompt":"Customer voice message about an online order.","keyterms_prompt":["AssemblyAI"],"timestamps":true};type=application/json'
 ```
 
-When to use: short pre-recorded clips needing an immediate response (voice messages, short call recordings, externally-segmented voice-agent utterances). For audio > 120s use the async REST API; for live mic audio use Streaming. For a cleaned-up/reshaped version of the utterance alongside the verbatim transcript, use the Dictation API (§17).
+When to use: short pre-recorded clips needing an immediate response (voice messages, short call recordings, externally-segmented voice-agent utterances). For audio > 20 minutes use the async REST API; for live mic audio use Streaming. For a cleaned-up/reshaped version of the utterance alongside the verbatim transcript, use the Dictation API (§17).
 
 ## 17. Dictation API (Short-Form Dictation, Transcript + Rewrite)
 

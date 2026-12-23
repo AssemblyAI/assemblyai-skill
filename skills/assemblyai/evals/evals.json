@@ -18,12 +18,12 @@
       "id": 2,
       "eval_name": "livekit-dental-voice-agent",
       "prompt": "I'm building a voice agent for a dental office using LiveKit and AssemblyAI. Patients will be calling to schedule appointments and I need it to accurately capture names, procedure types, and dates. Can you set up the STT pipeline?",
-      "expected_output": "A LiveKit STT setup using universal-3-6-pro with correctly tuned endpointing/VAD parameters and domain keyterms, avoiding deprecated parameters and removed models.",
+      "expected_output": "A LiveKit STT setup that leaves the model out, on a plugin version that defaults to the newest model (livekit-agents 1.9.0 or newer), with correctly tuned endpointing/VAD parameters and domain keyterms, avoiding deprecated parameters and removed models.",
       "files": [],
       "assertions": [
-        {"text": "Passes model=\"universal-3-6-pro\" explicitly (plugin releases before 1.8.4 default to universal-3-5-pro; not u3-rt-pro, which was removed July 2026, or older streaming models)", "type": "semantic"},
+        {"text": "Passes no model to assemblyai.STT, so the plugin picks the newest one. Naming assemblyai-stt-3-7-realtime-agent is acceptable only if the response says the project can't upgrade its plugin and uses livekit-agents 1.8.12 or 1.8.13. LiveKit Inference strings (stt=\"assemblyai/...\") may name assemblyai-stt-3-7-realtime-agent. Never names another model", "type": "semantic"},
         {"text": "Sets mode or max_turn_silence explicitly (not relying on the LiveKit plugin's 100ms default turn-silence windows)", "type": "semantic"},
-        {"text": "If it pins livekit-agents, pins 1.8.0 or newer (the first release that accepts universal-3-6-pro)", "type": "semantic"},
+        {"text": "Requires livekit-agents 1.9.0 or newer in the install command, dependency file or instructions (the first release that defaults to the newest model), unless the exception for a project that can't upgrade applies", "type": "semantic"},
         {"text": "Sets endpointing min_delay to 0 (via TurnHandlingOptions) to avoid the additive 500ms delay", "type": "semantic"},
         {"text": "Synchronizes VAD thresholds (both ~0.3)", "type": "semantic"},
         {"text": "Includes keyterms_prompt with dental vocabulary", "type": "semantic"},
@@ -50,13 +50,13 @@
       "id": 4,
       "eval_name": "sync-stt-voice-memos",
       "prompt": "Users of my app record short voice memos (usually 30-60 seconds) and I want the transcript back immediately in the same request when the upload hits my Python backend - no polling or job IDs. We're on AssemblyAI. Some memos mention our product names like 'FlowSync Pro' and 'TaskBridge'.",
-      "expected_output": "A Python implementation using the Sync STT API (SyncTranscriber or POST sync.assemblyai.com/v1/transcribe with X-AAI-Model universal-3-5-pro), keyterms for the product names, and awareness of the 120s limit with async fallback for longer audio.",
+      "expected_output": "A Python implementation using the Sync STT API (SyncTranscriber or POST sync.assemblyai.com/v1/transcribe with X-AAI-Model universal-3-6-pro), keyterms for the product names, and awareness of the Sync length limit (120s through the SDK, 20 minutes over HTTP) with a fallback for longer audio.",
       "files": [],
       "assertions": [
         {"text": "Uses the Sync STT API (SyncTranscriber or sync.assemblyai.com), not the async transcript API with polling", "type": "semantic"},
-        {"text": "Uses universal-3-5-pro as the model", "type": "semantic"},
+        {"text": "Names universal-3-6-pro as the model, in the X-AAI-Model header or as model on the SDK's sync config (which otherwise sends the retired universal-3-5-pro)", "type": "semantic"},
         {"text": "Biases product names via keyterms_prompt (not word_boost)", "type": "semantic"},
-        {"text": "Mentions the 120s (or 40MB) sync limit and/or falls back to the async API for longer recordings", "type": "semantic"},
+        {"text": "Mentions the Sync limit that applies (120s through the SDK, or 20 minutes / 256MB on POST /v1/transcribe) and/or falls back to the async API for longer recordings", "type": "semantic"},
         {"text": "Does not pass unsupported async-only params (e.g. speaker_labels, redact_pii) in the sync config", "type": "semantic"}
       ]
     },
@@ -71,8 +71,8 @@
         {"text": "Does NOT import assemblyai.extras or MicrophoneStream — both were removed in Python SDK 1.0.0", "type": "semantic"},
         {"text": "Does NOT install assemblyai[extras] — the extra was removed in Python SDK 1.0.0", "type": "semantic"},
         {"text": "Captures microphone PCM itself (pyaudio, sounddevice, or equivalent) and passes 16-bit PCM chunks to the transcriber's stream() method", "type": "semantic"},
-        {"text": "Sets speech_model to universal-3-6-pro and passes sample_rate explicitly (required for PCM)", "type": "semantic"},
-        {"text": "If it pins a version, pins 1.1.0 or newer (the first release whose enum accepts universal-3-6-pro) rather than a 0.64.x or 1.0.0 release", "type": "semantic"}
+        {"text": "Leaves speech_model unset (so the server default, assemblyai-stt-3-7-realtime-agent, applies) and passes sample_rate explicitly (required for PCM)", "type": "semantic"},
+        {"text": "If it pins a version, pins 1.1.0 or newer rather than a 0.64.x or 1.0.0 release", "type": "semantic"}
       ]
     },
     {
@@ -97,15 +97,15 @@
       "id": 7,
       "eval_name": "node-streaming-cantonese-korean",
       "prompt": "Our support line takes live calls in Cantonese and Korean (callers sometimes drop into English). In Node/TypeScript, stream the call audio (16 kHz PCM) to AssemblyAI in real time, print finals with the detected language, and let me bump the silence threshold when the agent asks for an account number.",
-      "expected_output": "A Node/TypeScript streaming v3 implementation using client.streaming.transcriber with speechModel universal-3-6-pro (the only streaming model covering Cantonese and Korean), languageCodes steering toward yue/ko/en, languageDetection enabled to get language_code on finals, and a mid-stream updateConfiguration call with snake_case keys to raise min_turn_silence.",
+      "expected_output": "A Node/TypeScript streaming v3 implementation using client.streaming.transcriber with no speechModel (the server default, assemblyai-stt-3-7-realtime-agent, covers Cantonese and Korean), languageCodes steering toward yue/ko/en, languageDetection enabled to get language_code on finals, and a mid-stream updateConfiguration call with snake_case keys to raise min_turn_silence.",
       "files": [],
       "assertions": [
-        {"text": "Uses speechModel \"universal-3-6-pro\" (not universal-3-5-pro, which lacks Cantonese and Korean, and not universal-streaming-multilingual, u3-rt-pro, or the undocumented \"universal-3-6\")", "type": "semantic"},
+        {"text": "Leaves speechModel unset so the default model applies (does not pin universal-3-5-pro, which lacks Cantonese and Korean, universal-streaming-multilingual, u3-rt-pro, or the undocumented \"universal-3-6\")", "type": "semantic"},
         {"text": "Steers languages with languageCodes / language_codes as a list including yue (Cantonese, not zh or zh-HK) and ko, optionally en", "type": "semantic"},
         {"text": "Enables languageDetection / language_detection to get language_code on Turn messages (code-switching alone doesn't report the language)", "type": "semantic"},
         {"text": "Updates the silence threshold mid-stream via updateConfiguration with snake_case keys (e.g. { min_turn_silence: 1000 }) or a raw UpdateConfiguration message, not by reconnecting and not with camelCase minTurnSilence", "type": "semantic"},
         {"text": "Passes sampleRate 16000 for PCM", "type": "semantic"},
-        {"text": "Does not pass format_turns or end_of_turn_confidence_threshold as if they affected Universal-3.6 Pro", "type": "semantic"},
+        {"text": "Does not pass format_turns or end_of_turn_confidence_threshold as if they affected the default model", "type": "semantic"},
         {"text": "If it pins the SDK, pins assemblyai 4.37.1 or newer", "type": "semantic"}
       ]
     },
