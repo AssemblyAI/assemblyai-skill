@@ -21,7 +21,7 @@ LLM training data contains outdated AssemblyAI patterns — deprecated LeMUR API
 | Area | Details |
 |------|---------|
 | **Pre-recorded transcription** | Universal-3.5 Pro, Universal-2, prompting, speech_models fallback |
-| **Streaming STT** | Universal-3.6 Pro (32 languages, `mode` presets, context carryover, voice focus, streaming diarization with mid-session speaker revisions), v3 protocol, v2 legacy, Whisper Streaming, temp tokens, error codes |
+| **Streaming STT** | Universal-3.6 Pro (32 languages, `mode` presets, context carryover, voice focus, streaming diarization with mid-session speaker revisions), v3 protocol, v2 legacy, Whisper Streaming (deprecated), temp tokens, error codes |
 | **Dictation API** | Verbatim transcript + LLM-cleaned rewrite in one call, `llm_instruction`, `stt_prompt`/`keyterms_prompt`, upload-while-recording, pre-warming, error shapes, SDK availability |
 | **Voice agents** | LiveKit and Pipecat integrations for both speech-to-text and text-to-speech, with links to their reference agents (universal-3-6-pro version floors and plugin defaults), telephony paths, turn detection, silence tuning, latency optimization |
 | **LLM Gateway** | Chat completions, tool calling, agentic workflows, structured output caveats, full model list |

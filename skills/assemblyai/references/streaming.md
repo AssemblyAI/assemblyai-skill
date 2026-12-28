@@ -23,7 +23,7 @@ Everything below marked **U3.6/3.5 Pro** works identically on `universal-3-6-pro
 
 | Parameter | Description |
 |-----------|-------------|
-| `speech_model` | **Optional at the raw API layer; default `universal-3-6-pro`.** Spec enum: `universal-3-6-pro`, `universal-3-5-pro` (previous flagship, still fully supported), `universal-streaming-english`, `universal-streaming-multilingual`. Two models are **legacy**, removed from the model picker and the spec enum but still seen in older code: `u3-rt-pro` (Universal-3 Pro Streaming, removed July 2026) and `whisper-rt` (99+ languages, removed June 2026, still functional via `speech_model=whisper-rt` for broadest language coverage). The SDK enums also contain `universal-3-6` (no `-pro`), which is not a documented model. New integrations should use `universal-3-6-pro`. |
+| `speech_model` | **Optional at the raw API layer; default `universal-3-6-pro`.** Spec enum: `universal-3-6-pro`, `universal-3-5-pro` (previous flagship, still fully supported), `universal-streaming-english`, `universal-streaming-multilingual`. Two models are **legacy**, removed from the model picker and the spec enum but still seen in older code: `u3-rt-pro` (Universal-3 Pro Streaming, removed July 2026) and `whisper-rt` (99+ languages, **deprecated, retires March 31, 2027**; use `assemblyai-stt-3-7-realtime` instead). The SDK enums also contain `universal-3-6` (no `-pro`), which is not a documented model. New integrations should use `universal-3-6-pro`. |
 | `mode` | **U3.6/3.5 Pro.** Accuracy/latency tradeoff: `min_latency` (fastest time-to-text), `balanced` (**default**, best for voice agents), or `max_accuracy` (highest accuracy, for scribes/post-call). Sets the defaults for `min_turn_silence`, `max_turn_silence`, and `interruption_delay` (see the preset table under Turn Detection); explicit params override the preset. Set at connection time and updatable mid-stream via raw `UpdateConfiguration`, which re-applies the whole preset. The Python/Node SDK update methods don't expose `mode`. |
 | `sample_rate` | Audio sample rate in Hz, any integer 8000–96000 (default 16000). Ignored for `opus`/`ogg_opus`/`aac`. |
 | `encoding` | Audio encoding, default `pcm_s16le`. Raw PCM: `pcm_s16le` or `pcm_mulaw`. **Opus (added June 2026):** `opus` (raw Opus packets — each binary WebSocket message must contain exactly one packet) or `ogg_opus` (Ogg-encapsulated Opus stream, as produced by ffmpeg/gstreamer/opusenc/browser MediaRecorder — binary messages can be arbitrary chunks). **AAC (added July 2026):** `aac` (ADTS AAC stream, decoded at the edge). For the compressed encodings `sample_rate` is optional/ignored (the stream is self-describing; SDK support in Python ≥0.64.26 / Node ≥4.35.4) — for PCM it remains required (recent SDKs throw at construction if missing). |
@@ -123,12 +123,13 @@ Streaming is billed on **WebSocket-open duration per session**, and concurrent s
 - Supports 6 languages
 - Per-utterance language detection
 
-### whisper-rt (legacy)
+### whisper-rt (deprecated)
 
 - Supports 99+ languages
 - Auto-detect language only (no manual language selection)
 - Includes non-speech tags: `[Silence]`, `[Music]`
-- **Legacy** as of June 2026: removed from the public model picker, model-selection table, and the streaming spec `speech_model` enums. The dedicated docs page still exists and the model still works via `speech_model=whisper-rt`, but new integrations should prefer `universal-3-6-pro` (32 languages) unless you need 99+ language coverage.
+- **Deprecated**, retires March 31, 2027. Do not use it in new code.
+- Replacement: `assemblyai-stt-3-7-realtime` (32 languages). Before you migrate older code, check that it supports the languages the app needs.
 
 ---
 
