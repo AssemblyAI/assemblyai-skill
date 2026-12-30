@@ -278,11 +278,12 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 
 | Gotcha | Details |
 |--------|---------|
-| Structured outputs | Supported by OpenAI (GPT-4.1/5.x), Gemini, Claude 4.5+, and Qwen. **NOT supported:** Claude 3.x, `gpt-oss` models, and **`claude-sonnet-5` at launch** (July 2026) — use tool calling or prompting there. Optional `post_processing_steps: [{"type": "json-repair"}]` repairs near-miss JSON |
+| Available models | Call `GET https://llm-gateway.assemblyai.com/v1/models` (no API key) before naming a model or saying one is unavailable. Models change often, so this skill doesn't list them. See `references/llm-gateway.md` |
+| Structured outputs | Supported by models with `response_format` in `supported_parameters` from `GET /v1/models`. Use tool calling or prompting for the rest. Optional `post_processing_steps: [{"type": "json-repair"}]` repairs near-miss JSON |
 | `tool_calls` location | `tool_calls` lives at `choices[i].message.tool_calls` (under `message`), NOT at `choices[i].tool_calls` (under `choice`). `content` is `null` when only tool_calls are present |
 | `finish_reason` is provider-native | Don't branch tool-calling loops on `finish_reason == "tool_calls"` — the Gateway passes the provider's value through, so **Claude returns `tool_use`/`end_turn`** (OpenAI returns `tool_calls`/`stop`). Detect a tool call by the **presence of `message.tool_calls`**, not by `finish_reason` |
 | `model_region: "global"` | Optional request field (only accepted value `"global"`) routes to the provider's global, non-region endpoints at provider list price — now live for **Claude, Gemini, and OpenAI** models. Omit for default in-region processing; the US/EU data-residency tiers cost ~10% more than the global tier (provider pass-through, no AssemblyAI upcharge, since July 1, 2026) |
-| EU region | Only Anthropic Claude and Google Gemini models available — OpenAI models are NOT supported in EU |
+| EU region | Not every model runs in the EU. Pick one whose `available_regions` includes `eu` in `GET /v1/models` |
 
 ## Common Mistakes
 
@@ -292,10 +293,8 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 | Using LeMUR API | **Deprecated.** Use LLM Gateway instead |
 | Using top-level `summarization` or `auto_chapters` | **Deprecated.** Use Speech Understanding `summarization`/`action_items` (`speech_understanding.request.<feature>`) or the LLM Gateway |
 | LeMUR `transcript_ids` with LLM Gateway | Pass transcript text in messages, not IDs |
+| LLM Gateway model IDs from memory | IDs are added and removed often. Take them from `GET /v1/models` |
 | `anthropic/claude-...` model IDs | No provider prefix: `claude-sonnet-4-5-20250929` not `anthropic/claude-sonnet-4-5-20250929` |
-| `claude-opus-4-20250514` / `claude-sonnet-4-20250514` on LLM Gateway | **Removed June 2026.** Use Claude Opus 4.5/4.6/4.7, Claude Sonnet 4.5/4.6, or Claude Sonnet 5 (`claude-sonnet-5`, added July 2026) |
-| `kimi-k2.5` on LLM Gateway | **Removed August 2026** — Moonshot AI Kimi models are no longer available on the Gateway |
-| `gemini-3-flash-preview` / `gemini-3.1-flash-lite-preview` on LLM Gateway | **Removed July 2026.** Use `gemini-3.5-flash`, `gemini-3.6-flash`, or `gemini-3.5-flash-lite` |
 | Uploading to `/v2/upload` with `-d`/`--data` or a JSON body | Use `--data-binary @file` (raw bytes). `-d`/JSON returns a valid `upload_url` but transcription later fails with `Transcoding failed. File type application/json` |
 | Using Ruby/Java/Go/C# SDKs | **Discontinued.** Use Python, JS/TS, or raw API |
 | `word_boost` anywhere | Use `keyterms_prompt` instead — on the async REST API *and* now the Sync STT API, which renamed its `word_boost` config param to `keyterms_prompt` in July 2026 (legacy aliases `word_boost`/`keyterms` still accepted on Sync and Dictation — but send only one of the three or Dictation returns 400) |
