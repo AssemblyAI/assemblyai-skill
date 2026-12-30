@@ -480,7 +480,7 @@ import requests
 API_KEY = "YOUR_API_KEY"
 
 response = requests.post(
-    "https://llm-gateway.assemblyai.com/v1/chat/completions",
+    "https://llmgw.us.assemblyai.com/v1/chat/completions",
     headers={
         "Authorization": API_KEY,
         "Content-Type": "application/json",
