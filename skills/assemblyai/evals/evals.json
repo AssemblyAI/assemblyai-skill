@@ -129,12 +129,12 @@
       "id": 9,
       "eval_name": "tts-python-llm-stream-barge-in",
       "prompt": "I'm building a voice agent in Python. My LLM streams its reply as text tokens. Pipe the tokens into AssemblyAI text-to-speech over the WebSocket as they arrive, collect the audio for the reply, and stop the reply immediately if the user starts talking.",
-      "expected_output": "A Python TTSSession (opened with `with`) that sends tokens with generate(), concludes the reply with flush() and reads that reply's audio with audio(flush_id), calling cancel() on barge-in.",
+      "expected_output": "A Python TTSSession (opened with `with`) that sends tokens with generate(), calls flush() at the end of each sentence and reads that sentence's audio with audio(flush_id), calling cancel() on barge-in.",
       "files": [],
       "assertions": [
         {"text": "Uses aai.TTSSession (or AsyncTTSSession), opened with `with` / `async with` or connect() plus terminate()", "type": "semantic"},
         {"text": "Sends tokens with session.generate() as they arrive, keeping the spaces in the text (texts are joined exactly as sent)", "type": "semantic"},
-        {"text": "Calls session.flush() when the reply's text is complete", "type": "semantic"},
+        {"text": "Calls session.flush() at the end of each sentence, and for any text left when the reply ends. Does not flush per token or only once per reply", "type": "semantic"},
         {"text": "Reads the reply's audio with session.audio(flush_id), using the id flush() returned. Does NOT call session.audio() with no id after flush(), which waits for a request that never comes", "type": "semantic"},
         {"text": "Calls session.cancel() on barge-in, and keeps the session open for the next reply", "type": "semantic"},
         {"text": "Names the voice with voice_id in TTSConfig, not voice", "type": "semantic"}
