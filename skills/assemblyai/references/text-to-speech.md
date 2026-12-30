@@ -406,7 +406,7 @@ with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
 
 Audio chunks are `bytes`. The session reads frames on its own thread, so `generate()`, `flush()` and `cancel()` can be called from another thread, and the session stays open after `cancel()` for the next reply. Read a flushed request's audio with `session.audio(flush_id)`, using the id `flush()` returned. `audio()` with no id reads the request still being written: call it that way only from another thread while `generate()` is still sending. After `flush()`, it waits for a request that never comes. Between replies further apart than the 120 s idle timeout, call `session.keep_alive()`.
 
-`session.begin` is the `Begin` frame: `session.begin.id` is the session id to quote to support, and `session.begin.configuration` has the settings in effect. After the `with` block, `session.termination` is the session's summary (`total_input_char_length` is the billed characters), or `None` if the session didn't end cleanly.
+`session.begin` is the `Begin` frame: `session.begin.id` is the session id to quote to support, and `session.begin.configuration` has the settings in effect. After the `with` block, `session.termination` is the session's summary (`total_input_char_length` is the billed characters), or `None` if the session didn't end cleanly. Leaving the block raises the session's error as `TTSError` if nothing has raised it yet.
 
 ### 5. Async Support (`AsyncTextToSpeech`, `AsyncTTSSession`)
 
