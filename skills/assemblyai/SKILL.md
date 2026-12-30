@@ -219,7 +219,7 @@ The **docs MCP server** is free and needs no auth. It only searches the docs. Us
 
 ## LeMUR is Deprecated
 
-**LeMUR is deprecated (sunset March 31, 2026 — already sunset).** Use the LLM Gateway instead. The LLM Gateway is an OpenAI-compatible API. Key difference: you pass transcript text directly in messages (no `transcript_ids`). Transcribe first, then include `transcript.text` in your prompt.
+**LeMUR is deprecated (sunset March 31, 2026 — already sunset).** Use the LLM Gateway instead. The LLM Gateway is an OpenAI-compatible API. Key difference: there is no `transcript_ids` array. Transcribe first, then either include `transcript.text` in your prompt, or pass one `transcript_id` at the top level and put the tag `{{ transcript }}` (with the spaces) in a message.
 
 See `references/llm-gateway.md` for models, tool calling, structured outputs, and examples.
 
@@ -292,7 +292,7 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 | `Authorization: Bearer KEY` | `Authorization: KEY` (no Bearer prefix) |
 | Using LeMUR API | **Deprecated.** Use LLM Gateway instead |
 | Using top-level `summarization` or `auto_chapters` | **Deprecated.** Use Speech Understanding `summarization`/`action_items` (`speech_understanding.request.<feature>`) or the LLM Gateway |
-| LeMUR `transcript_ids` with LLM Gateway | Pass transcript text in messages, not IDs |
+| LeMUR `transcript_ids` with LLM Gateway | Pass transcript text in messages, or one top-level `transcript_id` with the `{{ transcript }}` tag in a message |
 | LLM Gateway model IDs from memory | IDs are added and removed often. Take them from `GET /v1/models` |
 | `anthropic/claude-...` model IDs | No provider prefix: `claude-sonnet-4-5-20250929` not `anthropic/claude-sonnet-4-5-20250929` |
 | Uploading to `/v2/upload` with `-d`/`--data` or a JSON body | Use `--data-binary @file` (raw bytes). `-d`/JSON returns a valid `upload_url` but transcription later fails with `Transcoding failed. File type application/json` |

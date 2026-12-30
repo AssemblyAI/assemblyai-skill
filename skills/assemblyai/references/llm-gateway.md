@@ -4,7 +4,7 @@
 
 The LLM Gateway is an OpenAI-compatible API provided by AssemblyAI for applying LLMs to transcripts and for general chat completions. It replaces LeMUR, which is deprecated and scheduled for sunset on March 31, 2026.
 
-**Key difference from LeMUR:** Instead of passing `transcript_ids`, you pass transcript text directly in the `messages` array. This gives you full control over what context the LLM receives.
+**Key difference from LeMUR:** There is no `transcript_ids` array. Either put the transcript text in `messages` yourself, or pass one `transcript_id` at the top level and put the tag `{{ transcript }}` in a message (see [Inject a Transcript by ID](#inject-a-transcript-by-id)).
 
 **Base URLs:**
 - Global: `https://llm-gateway.assemblyai.com/v1`
