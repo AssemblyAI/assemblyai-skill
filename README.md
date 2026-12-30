@@ -11,7 +11,7 @@ LLM training data contains outdated AssemblyAI patterns — deprecated LeMUR API
 - Use the deprecated LeMUR API instead of the LLM Gateway
 - Use `Authorization: Bearer KEY` instead of `Authorization: KEY`
 - Use `word_boost` instead of `keyterms_prompt`
-- Use discontinued Java/Go/C# SDKs
+- Use discontinued Ruby/Java/Go/C# SDKs
 - Write Python 0.x SDK patterns removed in 1.0.0 (`aai.Lemur`, `assemblyai[extras]`, `MicrophoneStream`)
 - Miss all LiveKit/Pipecat-specific gotchas for voice agents
 - Use wrong model ID formats (`anthropic/claude-...` instead of `claude-...`)
@@ -28,7 +28,7 @@ LLM training data contains outdated AssemblyAI patterns — deprecated LeMUR API
 | **Audio intelligence** | PII redaction, diarization, summarization, sentiment, entity detection, content safety, chapters |
 | **Speech understanding** | Translation, speaker identification, custom formatting |
 | **Text-to-Speech (TTS)** | `assemblyai-tts-1-1` in 25 languages, voice cloning, ultra-realistic speech synthesis (REST `/v1/speech` and real-time WebSocket `/v1/ws`), built-in and catalog voices, chunked audio streaming, token minting, Python (`1.8.2`+) & Node (`4.42.0`+) SDK surface |
-| **SDKs** | Current Python (1.x) and JS/TS (4.x) patterns, the 0.x→1.x Python migration, registry-lag caveats, Ruby status, discontinued SDK warnings |
+| **SDKs** | Current Python (1.x) and JS/TS (4.x) patterns, the 0.x→1.x Python migration, registry-lag caveats, discontinued SDK warnings |
 | **API reference** | Full parameter list, export endpoints, webhooks, custom spelling, multichannel, code switching |
 
 ## Installation
