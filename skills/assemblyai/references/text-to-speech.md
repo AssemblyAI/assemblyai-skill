@@ -391,18 +391,33 @@ def user_started_speaking() -> bool:
 
 audio = bytearray()
 
-with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
-    # Stream text in chunks as the LLM generates them; include the spaces
-    for token in ["I can help ", "you find ", "your order details."]:
-        session.generate(token)
-    flush_id = session.flush()  # Concludes the request and returns its id
 
+def speak_sentence(session) -> bool:
+    """Flush the sentence and read its audio. Returns False on barge-in."""
+    flush_id = session.flush()  # Concludes the request and returns its id
     for chunk in session.audio(flush_id):
         if user_started_speaking():
             session.cancel()  # Barge-in: stop this request and drop anything queued
-            break
+            return False
         audio.extend(chunk)
+    return True
+
+
+with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
+    unflushed = False
+    # Send text as the LLM generates it; include the spaces
+    for token in ["Sure, I ", "can help. ", "Your order ", "ships today."]:
+        session.generate(token)
+        unflushed = True
+        if token.rstrip().endswith((".", "!", "?")):  # Or your own sentence splitter
+            unflushed = False
+            if not speak_sentence(session):
+                break
+    if unflushed:  # The reply didn't end with punctuation
+        speak_sentence(session)
 ```
+
+**Flush at the end of each sentence, not once per reply.** A flush starts that sentence's audio at once. Without it, a short first sentence waits for more text, which can delay the reply by close to a second. Don't flush mid-sentence or per token: it sounds choppy, and per-token flushes can close the session with `3010`. If you flush ahead of reading, the audio comes back in order.
 
 Audio chunks are `bytes`. The session reads frames on its own thread, so `generate()`, `flush()` and `cancel()` can be called from another thread, and the session stays open after `cancel()` for the next reply. Read a flushed request's audio with `session.audio(flush_id)`, using the id `flush()` returned. `audio()` with no id reads the request still being written: call it that way only from another thread while `generate()` is still sending. After `flush()`, it waits for a request that never comes. Between replies further apart than the 120 s idle timeout, call `session.keep_alive()`.
 
@@ -544,7 +559,7 @@ A streamed response cut after its first audio raises `TTSError` with `status_cod
 | Saving the default output as `.wav` | File has no header and won't play | Default is raw PCM; set `container="wav"` or save as `.pcm` |
 | Putting private API key in frontend app | Security risk | Mint a temporary token with `GET https://token.assemblyai.com/v1/token?product=tts&expires_in_seconds=60` |
 | Minting a token with `POST` and a JSON body, or without `product=tts` | Refused (`422` when a query parameter is missing) | `GET` with `product=tts` and `expires_in_seconds` in the query string |
-| Forgetting to call `session.flush()` after `session.generate(...)` | Short text is not spoken until the session ends (`Terminate`, sent when the `with` block exits, flushes it), so the reply arrives late | Call `session.flush()` as soon as a reply's text is complete |
+| Forgetting to call `session.flush()` after `session.generate(...)` | Short text is not spoken until the session ends (`Terminate`, sent when the `with` block exits, flushes it), so the reply arrives late | Call `session.flush()` at the end of each sentence, and when the reply ends |
 | `session.audio()` with no `flush_id` after `flush()` | Hangs until the session ends | `session.audio(session.flush())`, or `session.speak(text)` |
 | One `Generate` over 2,000 characters | Close `3006` | Split the text across `Generate` frames |
 | Trying to ingest URLs | TTS takes text in, returns speech out | Provide the text string in the `text` parameter |

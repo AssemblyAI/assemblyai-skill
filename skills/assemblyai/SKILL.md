@@ -328,7 +328,7 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 | `model_id: "assemblyai-tts-1"` in new TTS code | Legacy model with six languages. Leave `model_id` out or use `assemblyai-tts-1-1` |
 | Calling `https://api.assemblyai.com` for TTS | 404 — TTS runs on dedicated endpoints: `https://tts.us.assemblyai.com` and `https://tts.eu.assemblyai.com` |
 | Setting `container="wav"` with `encoding="mp3"` | Rejected with validation error — WAV container only applies to PCM and G.711 codecs |
-| Omitting `session.flush()` in TTS WebSocket | Short text isn't spoken until the session ends (`Terminate` flushes it), so the reply arrives late — call `session.flush()` as soon as each reply's text is complete |
+| Omitting `session.flush()` in TTS WebSocket | Short text isn't spoken until the session ends (`Terminate` flushes it), so the reply arrives late — call `session.flush()` at the end of each sentence |
 | TTS `session.audio()` with no id after `session.flush()` | Hangs: with no id it reads the request still being written. Pass the id `flush()` returns: `session.audio(session.flush())` |
 | Using a bare voice name (`montgomery`) as a TTS `voice_id` | `voice_not_found` — TTS takes the library slug, `aai-montgomery` |
 | Minting a TTS token with `POST` | Use `GET https://token.assemblyai.com/v1/token?product=tts&expires_in_seconds=60`; both query parameters are required |

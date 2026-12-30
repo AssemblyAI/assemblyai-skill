@@ -672,18 +672,19 @@ import assemblyai as aai
 aai.settings.api_key = "YOUR_API_KEY"
 
 with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
-    # Stream text in chunks, then flush; include the spaces
-    session.generate("Streaming text ")
-    session.generate("token by token from an LLM.")
-    flush_id = session.flush()
+    # Flush at the end of each sentence, so its audio starts at once
+    for sentence in [["Sure, I ", "can help. "], ["Your order ", "ships today."]]:
+        for token in sentence:
+            session.generate(token)  # Include the spaces
+        flush_id = session.flush()
 
-    for chunk in session.audio(flush_id):
-        pass
+        for chunk in session.audio(flush_id):
+            pass
 ```
 
 Pass `audio()` the id `flush()` returned. With no id it reads the request still being written, so after `flush()` it waits for a request that never comes. `session.begin.id` is the session id, and after the `with` block `session.termination` is the session's summary, or `None`. Leaving the block raises the session's error if nothing has raised it yet.
 
-See `references/text-to-speech.md` for full voice lists, temporary token minting, error codes, and options.
+See `references/text-to-speech.md` for splitting an LLM's tokens into sentences, barge-in, full voice lists, temporary token minting, error codes, and options.
 
 ---
 

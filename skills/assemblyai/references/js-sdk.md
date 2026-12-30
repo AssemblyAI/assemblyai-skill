@@ -461,16 +461,35 @@ const response = await client.tts.synthesize({
 // A WebSocket session for text streamed from an LLM (session params are camelCase)
 const session = client.tts.session({ voiceId: "aai-montgomery" });
 await session.connect();
-for (const token of ["I can help ", "with that."]) {
+const userStartedSpeaking = () => false; // Wire this to your STT turn detection
+
+// Flush the sentence and read its audio. Returns false on barge-in.
+async function speakSentence() {
+  const flushId = session.flush();
+  for await (const chunk of session.audio(flushId)) {
+    if (userStartedSpeaking()) {
+      session.cancel(); // Stops this request and drops anything queued
+      return false;
+    }
+    // Play chunk: raw 16-bit PCM at 24 kHz
+  }
+  return true;
+}
+
+let unflushed = false;
+for (const token of ["Sure, I ", "can help. ", "Your order ", "ships today."]) {
   session.generate(token); // Texts are joined exactly as sent: include the spaces
+  unflushed = true;
+  if (/[.!?]\s*$/.test(token)) { // Or your own sentence splitter
+    unflushed = false;
+    if (!(await speakSentence())) break;
+  }
 }
-const flushId = session.flush();
-for await (const chunk of session.audio(flushId)) {
-  // Raw 16-bit PCM at 24 kHz; call session.cancel() here on barge-in
-}
+if (unflushed) await speakSentence(); // The reply didn't end with punctuation
 await session.close(); // Sends Terminate and waits for the summary
 ```
 
+- Flush at the end of each sentence, not once per reply: a flush starts that sentence's audio at once. Don't flush mid-sentence or per token.
 - Read a flushed request with `session.audio(flushId)`, using the id `flush()` returned. `audio()` with no id is the request still being written, so after `flush()` it waits for a request that never comes. `session.speak(text)` does `generate()`, `flush()` and `audio()` in one call.
 - Audio chunks are `Uint8Array` (raw 16-bit PCM at 24 kHz unless the session sets `sampleRate` or `encoding`). Session params: `voiceId`, `modelId`, `language`, `sampleRate`, `encoding` (`pcm_s16le`, `pcm_mulaw`, `pcm_alaw`), `wordBoundaries`, `inactivityTimeout`.
 - `flush()` and `cancel()` are synchronous and return the request's id; `cancel()` is the barge-in, and the session stays open for the next reply. Between replies further apart than the 120 s idle timeout, call `session.keepAlive()`.
