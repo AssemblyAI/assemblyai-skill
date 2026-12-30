@@ -28,10 +28,12 @@ The LLM Gateway is an OpenAI-compatible API provided by AssemblyAI for applying 
 
 ```bash
 curl -s https://llm-gateway.assemblyai.com/v1/models \
-  | jq -r '.data[] | [.id, .name, .creator, (.available_regions | join("/"))] | @tsv'
+  | jq -r '.data[] | [.id, .name, .creator, .default_provider.name, (.available_regions | join("/"))] | @tsv'
 ```
 
 Do this before you recommend a model, write a model ID into code, or tell someone a model is or isn't available. If you can't reach the endpoint, say the ID is unconfirmed. Never say a model is unavailable just because this file doesn't mention it.
+
+The EU endpoint has its own list at `https://llm-gateway.eu.assemblyai.com/v1/models`. Check it as well for EU projects, and before you say a model isn't available.
 
 Each entry has:
 
@@ -39,13 +41,14 @@ Each entry has:
 |-------|-------------------|
 | `id` | The exact value for `model`. There is no provider prefix: `claude-sonnet-4-6`, not `anthropic/claude-sonnet-4-6` |
 | `name`, `creator` | Display name and who makes the model |
+| `default_provider`, `providers` | Who hosts the model, such as AWS Bedrock or AssemblyAI: the default host, and every host the Gateway can use |
 | `available_regions` | Any of `us`, `eu`, `global` |
 | `context_length` | Context window in tokens |
 | `supported_parameters` | Request parameters the model accepts, such as `tools`, `response_format`, `stream`. A guide, not a guarantee: test the one you depend on |
 | `pricing` | Rates per 1M tokens: `global` plus optional `us`/`eu` tiers, each with `prompt`, `completions`, and cache rates where they apply |
 | `retirement_date` | Unix timestamp when a retirement is scheduled, `0` when none is |
 
-The same model can be listed under more than one ID, for example once hosted by AssemblyAI (`assemblyai-` prefix) and once by another provider. Compare their regions, context, and pricing, and tell the user about each.
+The same model can be listed under more than one ID, for example once hosted by AssemblyAI (`assemblyai-` prefix) and once by another provider. Compare their hosts, regions, context, and pricing, and tell the user about each.
 
 ---
 
