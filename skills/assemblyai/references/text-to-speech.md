@@ -344,6 +344,8 @@ with open("output.wav", "wb") as f:
 print(f"Generated {response.audio_duration_ms}ms of audio ({response.billed_characters} chars)")
 ```
 
+The response also has `voice_id`, `model`, `language`, `sample_rate`, `encoding`, `container` and `request_id`: the settings the API used, and the id to quote to support.
+
 A per-call `config` replaces the instance's default config whole, so repeat `voice_id` in it.
 
 ### 2. Streamed HTTP Audio (`stream`)
