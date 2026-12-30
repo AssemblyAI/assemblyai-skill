@@ -12,7 +12,7 @@ The LLM Gateway is an OpenAI-compatible API provided by AssemblyAI for applying 
 
 **EU region:** Not every model runs in the EU. For EU data residency, use the EU base URL and pick a model whose `available_regions` includes `eu` in `GET /v1/models`.
 
-**Global routing (lower cost):** Add the optional request field `"model_region": "global"` to route a request to the provider's global, non-region endpoints for lower-cost processing. The only accepted value is `"global"`; omit the field for default in-region processing. Live for **Anthropic Claude, Google Gemini, and OpenAI** models (extended from Claude-only in July 2026). Use it when you have **no** data residency, compliance, or latency requirements and want cheaper calls. It layers on top of the default (US) endpoint.
+**Global routing (lower cost):** Add the optional request field `"model_region": "global"` to route a request to the provider's global, non-region endpoints for lower-cost processing. The only accepted value is `"global"`; omit the field for default in-region processing. Works on models whose `available_regions` includes `global` in `GET /v1/models`. Use it when you have **no** data residency, compliance, or latency requirements and want cheaper calls. It layers on top of the default (US) endpoint.
 
 > **Pricing tiers:** Since **July 1, 2026** the global tier is priced at the provider's list price, while the US and EU data-residency tiers cost **~10% more** — a direct pass-through, with no AssemblyAI upcharge. The `GET /v1/models` response reports each model's per-tier pricing and `regional_increase_percent`.
 
@@ -67,7 +67,7 @@ Supports:
 - `transcript_id` — top-level field that injects a transcript's text into the prompt (see [Inject a Transcript by ID](#inject-a-transcript-by-id) below)
 - `post_processing_steps` — ordered server-side fixes applied after generation. Currently supports `{"type": "json-repair"}` to automatically fix malformed JSON in content and tool call arguments
 - `reasoning` — control reasoning behavior for supported models (see [Reasoning](#reasoning) below)
-- `model_region` — set to `"global"` to opt into global routing for lower-cost processing (Claude, Gemini, and OpenAI models). Omit for default in-region processing. See [Global routing](#overview) above.
+- `model_region` — set to `"global"` to opt into global routing for lower-cost processing, on models whose `available_regions` includes `global`. Omit for default in-region processing. See [Global routing](#overview) above.
 
 ### Inject a Transcript by ID
 
