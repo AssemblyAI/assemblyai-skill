@@ -476,16 +476,21 @@ async function speakSentence() {
   return true;
 }
 
-let unflushed = false;
-for (const token of ["Sure, I ", "can help. ", "Your order ", "ships today."]) {
-  session.generate(token); // Texts are joined exactly as sent: include the spaces
-  unflushed = true;
-  if (/[.!?]\s*$/.test(token)) { // Or your own sentence splitter
-    unflushed = false;
-    if (!(await speakSentence())) break;
+let text = ""; // Sent but not flushed yet
+let interrupted = false;
+for (const token of ["It holds ", "1.", "5 liters.", " Anything ", "else?"]) {
+  // A sentence ends once a space follows its punctuation, so "1." then "5" isn't split.
+  // Or use your own sentence splitter.
+  const ended = /[.!?]\s+$/.test(text) || (/[.!?]$/.test(text) && /^\s/.test(token));
+  if (ended) {
+    interrupted = !(await speakSentence());
+    if (interrupted) break;
+    text = "";
   }
+  session.generate(token); // Texts are joined exactly as sent: include the spaces
+  text += token;
 }
-if (unflushed) await speakSentence(); // The reply didn't end with punctuation
+if (!interrupted) await speakSentence(); // The last sentence
 await session.close(); // Sends Terminate and waits for the summary
 ```
 

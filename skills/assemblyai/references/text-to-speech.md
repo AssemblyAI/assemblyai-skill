@@ -404,6 +404,13 @@ def user_started_speaking() -> bool:
 audio = bytearray()
 
 
+def sentence_ended(text: str, next_token: str) -> bool:
+    """True once a space follows the punctuation, so "1." then "5" isn't split."""
+    if not text.rstrip().endswith((".", "!", "?")):
+        return False
+    return text[-1].isspace() or next_token[:1].isspace()
+
+
 def speak_sentence(session) -> bool:
     """Flush the sentence and read its audio. Returns False on barge-in."""
     flush_id = session.flush()  # Concludes the request and returns its id
@@ -416,20 +423,20 @@ def speak_sentence(session) -> bool:
 
 
 with aai.TTSSession(config=aai.TTSConfig(voice_id="aai-montgomery")) as session:
-    unflushed = False
+    text = ""  # Sent but not flushed yet
     # Send text as the LLM generates it; include the spaces
-    for token in ["Sure, I ", "can help. ", "Your order ", "ships today."]:
-        session.generate(token)
-        unflushed = True
-        if token.rstrip().endswith((".", "!", "?")):  # Or your own sentence splitter
-            unflushed = False
+    for token in ["It holds ", "1.", "5 liters.", " Anything ", "else?"]:
+        if sentence_ended(text, token):  # Or your own sentence splitter
             if not speak_sentence(session):
                 break
-    if unflushed:  # The reply didn't end with punctuation
+            text = ""
+        session.generate(token)
+        text += token
+    else:  # No barge-in: speak the last sentence
         speak_sentence(session)
 ```
 
-**Flush at the end of each sentence, not once per reply.** A flush starts that sentence's audio at once. Without it, a short first sentence waits for more text, which can delay the reply by close to a second. Don't flush mid-sentence or per token: it sounds choppy, and per-token flushes can close the session with `3010`. If you flush ahead of reading, the audio comes back in order.
+**Flush at the end of each sentence, not once per reply.** A flush starts that sentence's audio at once. Without it, a short first sentence waits for more text, which can delay the reply by close to a second. Don't flush mid-sentence or per token: it sounds choppy, and per-token flushes can close the session with `3010`. Punctuation alone doesn't end a sentence: an LLM can send `1.` and then `5 liters`, and a flush between them is read as "one, five liters". If you flush ahead of reading, the audio comes back in order.
 
 Audio chunks are `bytes`. The session reads frames on its own thread, so `generate()`, `flush()` and `cancel()` can be called from another thread, and the session stays open after `cancel()` for the next reply. Read a flushed request's audio with `session.audio(flush_id)`, using the id `flush()` returned. `audio()` with no id reads the request still being written: call it that way only from another thread while `generate()` is still sending. After `flush()`, it waits for a request that never comes. Between replies further apart than the 120 s idle timeout, call `session.keep_alive()`.
 
