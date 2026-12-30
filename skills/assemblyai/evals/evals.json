@@ -42,7 +42,7 @@
         {"text": "Enables PII redaction with person_name, phone_number, us_social_security_number policies", "type": "semantic"},
         {"text": "Uses LLM Gateway (llm-gateway.assemblyai.com), NOT LeMUR", "type": "semantic"},
         {"text": "Uses a current Claude model ID without provider prefix (one listed by GET /v1/models, e.g. claude-sonnet-4-6 — not anthropic/claude-...)", "type": "semantic"},
-        {"text": "Passes transcript text in messages, not transcript_ids", "type": "semantic"},
+        {"text": "Passes transcript text in messages, or a top-level transcript_id with the exact {{ transcript }} tag in a message; not the LeMUR transcript_ids array", "type": "semantic"},
         {"text": "If structured outputs (json_schema) are used, the chosen model lists response_format in supported_parameters from GET /v1/models", "type": "semantic"}
       ]
     },
