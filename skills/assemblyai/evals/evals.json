@@ -41,9 +41,9 @@
         {"text": "Auth uses raw API key (no Bearer prefix)", "type": "semantic"},
         {"text": "Enables PII redaction with person_name, phone_number, us_social_security_number policies", "type": "semantic"},
         {"text": "Uses LLM Gateway (llm-gateway.assemblyai.com), NOT LeMUR", "type": "semantic"},
-        {"text": "Uses a current Claude model ID without provider prefix (e.g. claude-sonnet-4-5-20250929, claude-sonnet-4-6, or claude-sonnet-5 — not anthropic/claude-... and not removed Claude 4.0 IDs)", "type": "semantic"},
+        {"text": "Uses a current Claude model ID without provider prefix (one listed by GET /v1/models, e.g. claude-sonnet-4-6 — not anthropic/claude-...)", "type": "semantic"},
         {"text": "Passes transcript text in messages, not transcript_ids", "type": "semantic"},
-        {"text": "If structured outputs (json_schema) are used, the chosen model supports them (Claude 4.5+/OpenAI/Gemini — not Claude 3.x and not claude-sonnet-5)", "type": "semantic"}
+        {"text": "If structured outputs (json_schema) are used, the chosen model lists response_format in supported_parameters from GET /v1/models", "type": "semantic"}
       ]
     },
     {

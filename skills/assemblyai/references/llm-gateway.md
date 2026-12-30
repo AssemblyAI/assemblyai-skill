@@ -10,9 +10,9 @@ The LLM Gateway is an OpenAI-compatible API provided by AssemblyAI for applying 
 - Global: `https://llm-gateway.assemblyai.com/v1`
 - EU: `https://llm-gateway.eu.assemblyai.com/v1`
 
-**EU Region Limitation:** Only Anthropic Claude and Google Gemini models are available in the EU region. OpenAI (GPT) models are **not** supported in EU.
+**EU region:** Not every model runs in the EU. For EU data residency, use the EU base URL and pick a model whose `available_regions` includes `eu` in `GET /v1/models`.
 
-**Global routing (lower cost):** Add the optional request field `"model_region": "global"` to route a request to the provider's global, non-region endpoints for lower-cost processing. The only accepted value is `"global"`; omit the field for default in-region processing. Live for **Anthropic Claude, Google Gemini, and OpenAI** models (extended from Claude-only in July 2026). Use it when you have **no** data residency, compliance, or latency requirements and want cheaper calls. It layers on top of the default (US) endpoint.
+**Global routing (lower cost):** Add the optional request field `"model_region": "global"` to route a request to the provider's global, non-region endpoints for lower-cost processing. The only accepted value is `"global"`; omit the field for default in-region processing. Works on models whose `available_regions` includes `global` in `GET /v1/models`. Use it when you have **no** data residency, compliance, or latency requirements and want cheaper calls. It layers on top of the default (US) endpoint.
 
 > **Pricing tiers:** Since **July 1, 2026** the global tier is priced at the provider's list price, while the US and EU data-residency tiers cost **~10% more** — a direct pass-through, with no AssemblyAI upcharge. The `GET /v1/models` response reports each model's per-tier pricing and `regional_increase_percent`.
 
@@ -24,68 +24,31 @@ The LLM Gateway is an OpenAI-compatible API provided by AssemblyAI for applying 
 
 ## Available Models
 
-Model IDs have NO provider prefix (e.g., use `claude-sonnet-4-5-20250929`, not `anthropic/claude-sonnet-4-5-20250929`).
+**Call `GET /v1/models` for the current list. Don't answer from memory or from the model IDs in this file's examples.** Models are added and removed often, so this file doesn't list them. The endpoint needs no API key:
 
-### Anthropic (Claude)
+```bash
+curl -s https://llm-gateway.assemblyai.com/v1/models \
+  | jq -r '.data[] | [.id, .name, .creator, .default_provider.name, (.available_regions | join("/"))] | @tsv'
+```
 
-| Model | ID |
-|-------|----|
-| Claude Sonnet 5 (added July 2026) | `claude-sonnet-5` |
-| Claude Opus 4.7 | `claude-opus-4-7` |
-| Claude Opus 4.6 | `claude-opus-4-6` |
-| Claude Sonnet 4.6 | `claude-sonnet-4-6` |
-| Claude Opus 4.5 | `claude-opus-4-5-20251101` |
-| Claude Sonnet 4.5 | `claude-sonnet-4-5-20250929` |
-| Claude Haiku 4.5 | `claude-haiku-4-5-20251001` |
-| Claude Opus 4 ⚠️ **removed June 2026** | `claude-opus-4-20250514` |
-| Claude Sonnet 4 ⚠️ **removed June 2026** | `claude-sonnet-4-20250514` |
-| Claude 3.0 Haiku ⚠️ **retired** | `claude-3-haiku-20240307` |
+Do this before you recommend a model, write a model ID into code, or tell someone a model is or isn't available. If you can't reach the endpoint, say the ID is unconfirmed. Never say a model is unavailable just because this file doesn't mention it.
 
-`claude-opus-4-20250514` and `claude-sonnet-4-20250514` were removed from the LLM Gateway's available-models list in June 2026 — don't suggest them. Use Claude Sonnet 5, Claude Opus 4.5/4.6/4.7, or Claude Sonnet 4.5/4.6 instead. Note: **`claude-sonnet-5` does not support structured outputs at launch** — use tool calling or prompting with it. Claude Opus 4.5 and 4.6 support context windows under 200k tokens via the Gateway.
+The EU endpoint has its own list at `https://llm-gateway.eu.assemblyai.com/v1/models`. Check it as well for EU projects, and before you say a model isn't available.
 
-### OpenAI (GPT)
+Each entry has:
 
-| Model | ID |
-|-------|----|
-| GPT-5.6 Luna (added July 2026) | `gpt-5.6-luna` |
-| GPT-5.6 Terra (added July 2026) | `gpt-5.6-terra` |
-| GPT-5.5 | `gpt-5.5` |
-| GPT-5.2 | `gpt-5.2` |
-| GPT-5.1 | `gpt-5.1` |
-| GPT-5 | `gpt-5` |
-| GPT-5 nano | `gpt-5-nano` |
-| GPT-5 mini | `gpt-5-mini` |
-| GPT-4.1 | `gpt-4.1` |
-| gpt-oss-120b | `gpt-oss-120b` |
-| gpt-oss-20b | `gpt-oss-20b` |
+| Field | What it tells you |
+|-------|-------------------|
+| `id` | The exact value for `model`. There is no provider prefix: `claude-sonnet-4-6`, not `anthropic/claude-sonnet-4-6` |
+| `name`, `creator` | Display name and who makes the model |
+| `default_provider`, `providers` | Who hosts the model, such as AWS Bedrock or AssemblyAI: the default host, and every host the Gateway can use |
+| `available_regions` | Any of `us`, `eu`, `global` |
+| `context_length` | Context window in tokens |
+| `supported_parameters` | Request parameters the model accepts, such as `tools`, `response_format`, `stream`. A guide, not a guarantee: test the one you depend on |
+| `pricing` | Rates per 1M tokens: `global` plus optional `us`/`eu` tiers, each with `prompt`, `completions`, and cache rates where they apply |
+| `retirement_date` | Unix timestamp when a retirement is scheduled, `0` when none is |
 
-Both GPT-5.6 variants support prompt caching.
-
-### Google (Gemini)
-
-| Model | ID |
-|-------|----|
-| Gemini 3.6 Flash (added July 2026) | `gemini-3.6-flash` |
-| Gemini 3.5 Flash | `gemini-3.5-flash` |
-| Gemini 3.5 Flash-Lite (added July 2026) | `gemini-3.5-flash-lite` |
-| Gemini 2.5 Pro | `gemini-2.5-pro` |
-| Gemini 2.5 Flash | `gemini-2.5-flash` |
-| Gemini 2.5 Flash-Lite | `gemini-2.5-flash-lite` |
-| Gemini 3 Flash Preview ⚠️ **removed July 2026** | `gemini-3-flash-preview` |
-| Gemini 3.1 Flash Lite Preview ⚠️ **removed July 2026** | `gemini-3.1-flash-lite-preview` |
-
-### Alibaba (Qwen)
-
-| Model | ID |
-|-------|----|
-| Qwen3 Next 80B | `qwen3-next-80b-a3b` |
-| Qwen3 32B | `qwen3-32B` |
-
-### Moonshot AI (Kimi) — removed
-
-`kimi-k2.5` was **removed in August 2026**; no Kimi models remain on the Gateway. (Mistral models were sunsetted earlier.)
-
-The `GET /v1/models` list endpoint is the authoritative live catalog — since July 2026 each entry also carries a `pricing` object (`global` plus optional `us`/`eu` tiers: `prompt`, `completions`, `input_cache_read`, `input_cache_write`, `input_cache_write_1h`, and `regional_increase_percent`), a human-readable `name`, `creator`, and a `retirement_date` (unix timestamp) when one is scheduled.
+The same model can be listed under more than one ID, for example once hosted by AssemblyAI (`assemblyai-` prefix) and once by another provider. Compare their hosts, regions, context, and pricing, and tell the user about each.
 
 ---
 
@@ -104,7 +67,7 @@ Supports:
 - `transcript_id` — top-level field that injects a transcript's text into the prompt (see [Inject a Transcript by ID](#inject-a-transcript-by-id) below)
 - `post_processing_steps` — ordered server-side fixes applied after generation. Currently supports `{"type": "json-repair"}` to automatically fix malformed JSON in content and tool call arguments
 - `reasoning` — control reasoning behavior for supported models (see [Reasoning](#reasoning) below)
-- `model_region` — set to `"global"` to opt into global routing for lower-cost processing (Claude, Gemini, and OpenAI models). Omit for default in-region processing. See [Global routing](#overview) above.
+- `model_region` — set to `"global"` to opt into global routing for lower-cost processing, on models whose `available_regions` includes `global`. Omit for default in-region processing. See [Global routing](#overview) above.
 
 ### Inject a Transcript by ID
 
@@ -437,7 +400,7 @@ The model will call `get_weather` for each city in separate iterations, then pro
 
 Use the `response_format` parameter with `type: "json_schema"` to get structured JSON responses that conform to a specific schema.
 
-**Supported models:** OpenAI (GPT-4.1, GPT-5.x), Gemini, Claude (4.5+), Alibaba Cloud Qwen. **NOT supported:** `gpt-oss` models, Claude 3.x models, and **`claude-sonnet-5` at launch** (July 2026). For unsupported models, instruct via system prompt instead — or add `post_processing_steps: [{"type": "json-repair"}]` to repair near-miss JSON.
+**Supported models:** those with `response_format` in `supported_parameters` from `GET /v1/models`. For other models, instruct via system prompt instead — or add `post_processing_steps: [{"type": "json-repair"}]` to repair near-miss JSON.
 
 The `json_schema.strict` field **defaults to `false`** — set it to `true` (as in the examples below) to enforce strict schema adherence.
 
@@ -445,7 +408,7 @@ The `json_schema.strict` field **defaults to `false`** — set it to `true` (as 
 
 ```json
 {
-  "model": "gpt-5-mini",
+  "model": "gpt-5.6-luna",
   "messages": [
     {
       "role": "system",
@@ -499,7 +462,7 @@ headers = {
 }
 
 data = {
-    "model": "gpt-5-mini",
+    "model": "gpt-5.6-luna",
     "messages": [
         {"role": "system", "content": "Extract action items from the transcript."},
         {"role": "user", "content": transcript_text},
@@ -547,7 +510,7 @@ Use `fallbacks` to specify backup models that the LLM Gateway automatically trie
 
 ```json
 {
-  "model": "kimi-k2.5",
+  "model": "gpt-5.6-luna",
   "messages": [{"role": "user", "content": "Summarize this transcript..."}],
   "fallbacks": [
     {"model": "claude-sonnet-4-6"}

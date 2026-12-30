@@ -87,7 +87,7 @@ skills/
         ├── dictation.md              # Dictation API: transcript + rewrite
         ├── text-to-speech.md         # Text-to-Speech API: models, voices, languages
         ├── voice-agents.md           # LiveKit, Pipecat integrations
-        ├── llm-gateway.md            # LLM Gateway models and usage
+        ├── llm-gateway.md            # LLM Gateway usage and live model lookup
         ├── speech-understanding.md   # Translation, speaker ID, formatting
         ├── audio-intelligence.md     # PII, diarization, summarization, etc.
         └── api-reference.md          # Full API parameters, endpoints, webhooks
