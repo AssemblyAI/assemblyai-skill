@@ -38,12 +38,12 @@ No API key yet? Send the developer to https://www.assemblyai.com/dashboard/signu
 |----------|---------|--------|
 | Python | `pip install -U assemblyai` | Active |
 | JavaScript/TypeScript | `npm i assemblyai@latest` | Active |
-| Ruby | `assemblyai` gem | Active |
+| Ruby | `assemblyai` gem | **Discontinued April 2025** |
 | Java | `assemblyai-java-sdk` | **Discontinued April 2025** |
 | Go | `assemblyai-go-sdk` | **Discontinued April 2025** |
 | C# .NET | `AssemblyAI` NuGet | **Discontinued April 2025** |
 
-**Only Python, JS/TS, and Ruby SDKs are maintained.** For Java, Go, or C#, use the REST API directly.
+**Only the Python and JS/TS SDKs are maintained.** For Ruby, Java, Go, or C#, use the REST API directly.
 
 ### SDK versions
 
@@ -297,7 +297,7 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 | `kimi-k2.5` on LLM Gateway | **Removed August 2026** — Moonshot AI Kimi models are no longer available on the Gateway |
 | `gemini-3-flash-preview` / `gemini-3.1-flash-lite-preview` on LLM Gateway | **Removed July 2026.** Use `gemini-3.5-flash`, `gemini-3.6-flash`, or `gemini-3.5-flash-lite` |
 | Uploading to `/v2/upload` with `-d`/`--data` or a JSON body | Use `--data-binary @file` (raw bytes). `-d`/JSON returns a valid `upload_url` but transcription later fails with `Transcoding failed. File type application/json` |
-| Using Java/Go/C# SDKs | **Discontinued.** Use Python, JS/TS, Ruby, or raw API |
+| Using Ruby/Java/Go/C# SDKs | **Discontinued.** Use Python, JS/TS, or raw API |
 | `word_boost` anywhere | Use `keyterms_prompt` instead — on the async REST API *and* now the Sync STT API, which renamed its `word_boost` config param to `keyterms_prompt` in July 2026 (legacy aliases `word_boost`/`keyterms` still accepted on Sync and Dictation — but send only one of the three or Dictation returns 400) |
 | Using Sync STT or the async API for dictation cleanup | The **Dictation API** (`dictation.assemblyai.com/v1/transcribe/live`) returns the verbatim transcript **and** an LLM-cleaned rewrite in one call — don't transcribe with Sync STT and then bolt on a separate LLM Gateway call for filler removal / reformatting of a ≤120s utterance |
 | Dictation `audio` part before `config`, or no `config` part | `config` (JSON, `{}` for defaults) must be the **first** multipart part; the server can't start without it → `400 bad_request` |
