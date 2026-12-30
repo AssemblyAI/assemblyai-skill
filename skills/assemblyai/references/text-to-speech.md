@@ -182,6 +182,16 @@ Send a JSON object with the following fields:
 
 Unknown fields are ignored and listed in `X-TTS-Unknown-Params`, so check it for typos. A body field sent in the query string is refused.
 
+```bash
+curl -sS --fail-with-body https://tts.us.assemblyai.com/v1/speech \
+  -H "Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Hello from AssemblyAI.", "voice_id": "aai-montgomery", "container": "wav", "stream": false}' \
+  -o hello.wav
+```
+
+Check the status before using the file: a refused request returns a JSON error, which curl saves to `hello.wav` in place of the audio.
+
 ### Word Timings (`POST /v1/speech/events`)
 
 Takes the `/v1/speech` body with these differences, and answers `text/event-stream` with the audio and its word boundaries:
@@ -248,7 +258,7 @@ The socket opens before the server checks the credential and parameters: a faile
 
 `flush_id` starts at `0` and each `Flush` takes the next one. Ids can skip after a `Cancel`, so read them from the frames instead of counting. Ignore frame types you don't recognize: the protocol may add some.
 
-Without an SDK, Python needs `websockets` 14 or newer, which takes the `Authorization` header in `additional_headers`.
+Without an SDK, Python needs `websockets` 14 or newer, which takes the `Authorization` header in `additional_headers`. The [quickstart](https://www.assemblyai.com/docs/tts/getting-started/quickstart#using-the-websocket-api-directly) has a complete program.
 
 **Close codes**:
 
