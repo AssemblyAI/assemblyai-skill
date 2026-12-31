@@ -22,7 +22,7 @@ Read the matching repo before building a LiveKit or Pipecat agent from scratch, 
 | Path | Setting | Minimum version | Plugin default from |
 |------|---------|-----------------|---------------------|
 | Direct WebSocket | `speech_model=assemblyai-stt-3-7-realtime-agent` | — | — |
-| LiveKit Python | `assemblyai.STT(model="assemblyai-stt-3-7-realtime-agent")` | `livekit-agents` **1.8.12** | 1.9.0 |
+| LiveKit Python | `assemblyai.STT(model="assemblyai-stt-3-7-realtime-agent")` | `livekit-agents` and `livekit-plugins-assemblyai` **1.8.12** | 1.9.0 |
 | LiveKit Node | `speechModel: "assemblyai-stt-3-7-realtime-agent"` | `@livekit/agents-plugin-assemblyai` **1.10.1** | 1.11.0 |
 | LiveKit Inference | `stt="assemblyai/assemblyai-stt-3-7-realtime-agent"` | `livekit-agents` **1.8.13** | — |
 | Pipecat | `AssemblyAISTTService.Settings(model="assemblyai-stt-3-7-realtime-agent")` | `pipecat-ai` **1.17.0** | 1.17.0 |

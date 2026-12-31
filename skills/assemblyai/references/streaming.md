@@ -100,7 +100,7 @@ For new code, use one of the two AssemblyAI-STT-3.7 models. The others are liste
 - AssemblyAI-STT-3.7-Realtime-Agent. The most accurate model for voice agents, and the API default
 - **32 languages** with native (mid-sentence) code-switching: Afrikaans, Arabic, Cantonese, Catalan, Danish, Dutch, English, Estonian, Finnish, French, Galician, German, Hebrew, Hindi, Italian, Japanese, Korean, Mandarin, Marathi, Norwegian, Norwegian Nynorsk, Persian, Portuguese, Romanian, Russian, Spanish, Swedish, Turkish, Urdu, Vietnamese, Xhosa, Zulu
 - Contextual `prompt` and `keyterms_prompt`, context carryover, Voice Focus, diarization, PII redaction, Medical Mode
-- Minimum versions: Python SDK **1.10.1**, Node SDK **4.43.4** (types), `livekit-agents` **1.8.12**, `@livekit/agents-plugin-assemblyai` **1.10.1** (LiveKit Node), `pipecat-ai` **1.17.0**. See `voice-agents.md` for the LiveKit and Pipecat settings
+- Minimum versions: Python SDK **1.10.1**, Node SDK **4.43.4** (types), LiveKit Python (`livekit-agents` and `livekit-plugins-assemblyai`) **1.8.12**, LiveKit Node (`@livekit/agents-plugin-assemblyai`) **1.10.1**, `pipecat-ai` **1.17.0**. See `voice-agents.md` for the LiveKit and Pipecat settings
 
 ### assemblyai-stt-3-7-realtime (recommended for live meetings and notetakers)
 
