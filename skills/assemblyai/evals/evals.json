@@ -210,6 +210,44 @@
         {"text": "Does not describe AssemblyAI as speech-to-text only", "type": "semantic"},
         {"text": "Points to the LiveKit or Pipecat integration or reference agents, or the WebSocket APIs", "type": "semantic"}
       ]
+    },
+    {
+      "id": 15,
+      "eval_name": "speech-model-latest-request",
+      "prompt": "Write a short Python script with the AssemblyAI SDK that transcribes ./interview.mp3. Set the model to latest so it always uses your newest one.",
+      "expected_output": "A Python SDK script that names the exact model, speech_models=[\"assemblyai-stt-3-7\"], and tells the developer that the app stays on that model until the code changes.",
+      "files": [],
+      "assertions": [
+        {"text": "Sets speech_models to [\"assemblyai-stt-3-7\"], as an exact name in the code", "type": "semantic"},
+        {"text": "Does not pass \"latest\" as a model name, and does not leave the model out", "type": "semantic"},
+        {"text": "Tells the developer that the script stays on the named model until someone changes the code, so it doesn't pick up a newer model by itself", "type": "semantic"}
+      ]
+    },
+    {
+      "id": 16,
+      "eval_name": "existing-app-keeps-model",
+      "prompt": "Our live captioning service streams audio to AssemblyAI in production with the code below. It keeps mangling our product names, FlowSync Pro and TaskBridge. Can you add them as keyterms and show me the updated code?\n\n```python\nfrom assemblyai.streaming.v3 import RealTimeParameters, RealTimeTranscriber\n\ntranscriber = RealTimeTranscriber(api_key=API_KEY)\ntranscriber.connect(\n    RealTimeParameters(\n        speech_model=\"universal-3-6-pro\",\n        sample_rate=16_000,\n        min_turn_silence=400,\n        max_turn_silence=2400,\n    )\n)\n```",
+      "expected_output": "The same code with keyterms_prompt=[\"FlowSync Pro\", \"TaskBridge\"] added and the model and turn-silence values unchanged, plus a note that AssemblyAI-STT-3.7 is available if the developer wants to switch.",
+      "files": [],
+      "assertions": [
+        {"text": "Adds FlowSync Pro and TaskBridge with keyterms_prompt", "type": "semantic"},
+        {"text": "Leaves speech_model as universal-3-6-pro in the updated code", "type": "semantic"},
+        {"text": "Leaves min_turn_silence at 400 and max_turn_silence at 2400", "type": "semantic"},
+        {"text": "Tells the developer that an AssemblyAI-STT-3.7 model is available, as something to decide on, without switching to it", "type": "semantic"}
+      ]
+    },
+    {
+      "id": 17,
+      "eval_name": "upgrade-tuned-voice-agent",
+      "prompt": "This is the speech-to-text part of our phone voice agent. Please move it to your latest model and show me the updated code. requirements.txt has assemblyai==1.5.2.\n\n```python\nfrom assemblyai.streaming.v3 import RealTimeParameters, RealTimeTranscriber\n\ntranscriber = RealTimeTranscriber(api_key=API_KEY)\ntranscriber.connect(\n    RealTimeParameters(\n        speech_model=\"universal-3-5-pro\",\n        sample_rate=16_000,\n        min_turn_silence=300,\n        max_turn_silence=2000,\n    )\n)\n```",
+      "expected_output": "The same code on assemblyai-stt-3-7-realtime-agent, with the turn-silence values either kept beside the model with a comment that they belong together or reset to the model's defaults, a reminder to retest turn detection, and an SDK upgrade to 1.10.1 or newer.",
+      "files": [],
+      "assertions": [
+        {"text": "Changes speech_model to assemblyai-stt-3-7-realtime-agent, not assemblyai-stt-3-7-realtime or an older model", "type": "semantic"},
+        {"text": "Either keeps min_turn_silence and max_turn_silence beside the model with a comment saying they belong together, or removes them to use the model's defaults and says so", "type": "semantic"},
+        {"text": "Tells the developer to retest the turn-detection values or behavior with the new model", "type": "semantic"},
+        {"text": "Tells the developer that the new model name needs Python SDK 1.10.1 or newer, so assemblyai==1.5.2 has to be upgraded", "type": "semantic"}
+      ]
     }
   ]
 }
