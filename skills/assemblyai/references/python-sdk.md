@@ -16,6 +16,7 @@ Notable additions since 1.1.0, newest first:
 |---------|--------|
 | 1.10.15 | `assemblyai-tts-1-1` and its 25 languages documented in `TTSConfig` (any release with TTS can use the model) |
 | 1.10.13 | Typed Speech Understanding `action_items` request and response |
+| 1.10.1 | `assemblyai-stt-3-7-realtime-agent` and `assemblyai-stt-3-7-realtime` added to the streaming `SpeechModel` enum (older releases reject them with a `ValidationError`) |
 | 1.8.2 | **Text-to-Speech (TTS) API** (§13): `TextToSpeech`, `AsyncTextToSpeech`, `TTSSession`, `AsyncTTSSession`, `TTSConfig`, `TTSContainer`, `TTSEncoding`, `TTSError`, `settings.tts_base_url` |
 | 1.6.5 | Typed Speech Understanding `summarization` in `TranscriptionConfig` (`SummarizationRequest`, `SummarizationResponse`) |
 | 1.6.4 | Dictation `rewrite_mode` (`"fast"` / `"smart"`) in `DictationConfig` |
@@ -82,9 +83,10 @@ The top-level `aai.Transcriber` / `aai.SyncTranscriber` and the flat module path
 
 ```python
 from assemblyai import TranscriptStatus
-from assemblyai.prerecorded.v2 import Transcriber
+from assemblyai.prerecorded.v2 import Transcriber, TranscriptionConfig
 
-transcriber = Transcriber(api_key="YOUR_API_KEY")
+config = TranscriptionConfig(speech_models=["assemblyai-stt-3-7"])
+transcriber = Transcriber(api_key="YOUR_API_KEY", config=config)
 transcript = transcriber.transcribe("https://example.com/audio.mp3")
 
 if transcript.status == TranscriptStatus.error:
@@ -109,9 +111,10 @@ The SDK automatically uploads the local file to AssemblyAI's servers before tran
 
 ```python
 from assemblyai import TranscriptError
-from assemblyai.prerecorded.v2 import Transcriber
+from assemblyai.prerecorded.v2 import Transcriber, TranscriptionConfig
 
-transcriber = Transcriber(api_key="YOUR_API_KEY")
+config = TranscriptionConfig(speech_models=["assemblyai-stt-3-7"])
+transcriber = Transcriber(api_key="YOUR_API_KEY", config=config)
 
 try:
     transcript = transcriber.transcribe(
@@ -125,21 +128,22 @@ except TranscriptError as error:
 
 Available on `Transcriber.transcribe`, `Transcriber.transcribe_async`, and `AsyncTranscriber.transcribe`; omit it to keep the unbounded behavior. Pick the transcript up later with `Transcript.get_by_id(transcript_id)`.
 
-### With TranscriptionConfig and speech_models fallback
+### Choosing the model
 
-Use `speech_models` to specify a preferred model with automatic fallback:
+Set `speech_models` in every `TranscriptionConfig`. A config passed to `transcribe()` replaces the one on the `Transcriber`, so name the model in both. For the current model and the docs check, see "Current speech models" in `SKILL.md`. `transcript.json_response["speech_model_used"]` reports which model ran.
+
+AssemblyAI-STT-3.7 covers 32 languages. Only for an app that needs others, add Universal-2, which takes the detected languages 3.7 doesn't support:
 
 ```python
 config = aai.TranscriptionConfig(
-    speech_models=["universal-3-5-pro", "universal-2"]
+    speech_models=["assemblyai-stt-3-7", "universal-2"],
+    language_detection=True,
 )
 
 transcriber = aai.Transcriber(config=config)
 transcript = transcriber.transcribe("https://example.com/audio.mp3")
 print(transcript.text)
 ```
-
-If the first model in the list cannot process the audio, the next model is used as a fallback.
 
 ---
 
@@ -163,7 +167,7 @@ else:
 Enable speaker labels and iterate over utterances:
 
 ```python
-config = aai.TranscriptionConfig(speaker_labels=True)
+config = aai.TranscriptionConfig(speech_models=["assemblyai-stt-3-7"], speaker_labels=True)
 
 transcriber = aai.Transcriber(config=config)
 transcript = transcriber.transcribe("https://example.com/audio.mp3")
@@ -180,6 +184,7 @@ for utterance in transcript.utterances:
 
 ```python
 config = aai.TranscriptionConfig(
+    speech_models=["assemblyai-stt-3-7"],
     redact_pii=True,
     redact_pii_policies=[
         aai.PIIRedactionPolicy.person_name,
@@ -200,6 +205,7 @@ Control how redacted text appears:
 
 ```python
 config = aai.TranscriptionConfig(
+    speech_models=["assemblyai-stt-3-7"],
     redact_pii=True,
     redact_pii_policies=[
         aai.PIIRedactionPolicy.person_name,
@@ -214,6 +220,7 @@ Get a version of the audio with PII bleeped out:
 
 ```python
 config = aai.TranscriptionConfig(
+    speech_models=["assemblyai-stt-3-7"],
     redact_pii=True,
     redact_pii_audio=True,
     redact_pii_policies=[
@@ -232,7 +239,7 @@ redacted_audio_url = transcript.get_redacted_audio_url()
 ### Sentiment Analysis
 
 ```python
-config = aai.TranscriptionConfig(sentiment_analysis=True)
+config = aai.TranscriptionConfig(speech_models=["assemblyai-stt-3-7"], sentiment_analysis=True)
 transcript = transcriber.transcribe("https://example.com/audio.mp3", config=config)
 
 for result in transcript.sentiment_analysis:
@@ -242,33 +249,21 @@ for result in transcript.sentiment_analysis:
 ### Entity Detection
 
 ```python
-config = aai.TranscriptionConfig(entity_detection=True)
+config = aai.TranscriptionConfig(speech_models=["assemblyai-stt-3-7"], entity_detection=True)
 transcript = transcriber.transcribe("https://example.com/audio.mp3", config=config)
 
 for entity in transcript.entities:
     print(f"{entity.text} ({entity.entity_type})")
 ```
 
-### Auto Chapters
+### Chapters
 
-Generates chapters with headlines, summaries, and gist for sections of audio.
-
-```python
-config = aai.TranscriptionConfig(auto_chapters=True)
-transcript = transcriber.transcribe("https://example.com/audio.mp3", config=config)
-
-for chapter in transcript.chapters:
-    print(f"{chapter.headline}")
-    print(f"  {chapter.summary}")
-    print(f"  Gist: {chapter.gist}")
-```
-
-> **Note:** `auto_chapters` and `summarization` are mutually exclusive. Do not enable both in the same config.
+The top-level `auto_chapters=True` param is **deprecated**. Use Speech Understanding `summarization` (see Summarization below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
 
 ### IAB Categories (Topic Detection)
 
 ```python
-config = aai.TranscriptionConfig(iab_categories=True)
+config = aai.TranscriptionConfig(speech_models=["assemblyai-stt-3-7"], iab_categories=True)
 transcript = transcriber.transcribe("https://example.com/audio.mp3", config=config)
 
 for result in transcript.iab_categories.results:
@@ -280,7 +275,7 @@ for result in transcript.iab_categories.results:
 ### Content Safety Detection
 
 ```python
-config = aai.TranscriptionConfig(content_safety=True)
+config = aai.TranscriptionConfig(speech_models=["assemblyai-stt-3-7"], content_safety=True)
 transcript = transcriber.transcribe("https://example.com/audio.mp3", config=config)
 
 for result in transcript.content_safety.results:
@@ -299,6 +294,7 @@ import assemblyai as aai
 aai.settings.api_key = "YOUR_API_KEY"
 
 config = aai.TranscriptionConfig(
+    speech_models=["assemblyai-stt-3-7"],
     speaker_labels=True,
     speech_understanding=aai.SpeechUnderstandingRequest(
         request=aai.SpeechUnderstandingFeatureRequests(
@@ -331,6 +327,7 @@ job = requests.post(
     headers=headers,
     json={
         "audio_url": "https://example.com/audio.mp3",
+        "speech_models": ["assemblyai-stt-3-7"],
         "speaker_labels": True,
         "speech_understanding": {
             "request": {
@@ -360,12 +357,10 @@ for item in response.get("action_items", {}).get("items", []):
 
 The SDK works for `speaker_identification`, `translation`, `custom_formatting` and `summarization` (typed request models in `aai.types`). For fully custom summaries, use the LLM Gateway (section 9).
 
-> **Note:** `summarization` and `auto_chapters` are mutually exclusive. Do not enable both in the same config.
-
 ### Auto Highlights (Key Phrases)
 
 ```python
-config = aai.TranscriptionConfig(auto_highlights=True)
+config = aai.TranscriptionConfig(speech_models=["assemblyai-stt-3-7"], auto_highlights=True)
 transcript = transcriber.transcribe("https://example.com/audio.mp3", config=config)
 
 for result in transcript.auto_highlights.results:
@@ -379,30 +374,32 @@ for result in transcript.auto_highlights.results:
 ### Automatic language detection
 
 ```python
-config = aai.TranscriptionConfig(language_detection=True)
+config = aai.TranscriptionConfig(speech_models=["assemblyai-stt-3-7"], language_detection=True)
 transcript = transcriber.transcribe("https://example.com/audio.mp3", config=config)
 
 print(transcript.json_response["language_code"])
 print(transcript.text)
 ```
 
+On its own, AssemblyAI-STT-3.7 transcribes in its 32 languages and doesn't fall back for others. If the app needs other languages, use `speech_models=["assemblyai-stt-3-7", "universal-2"]` (see section 1).
+
 ### Specifying a language code directly
 
 ```python
-config = aai.TranscriptionConfig(language_code="es")  # Spanish
+config = aai.TranscriptionConfig(speech_models=["assemblyai-stt-3-7"], language_code="es")  # Spanish
 transcript = transcriber.transcribe("https://example.com/audio.mp3", config=config)
 print(transcript.text)
 ```
 
 ---
 
-## 7. Prompting with Universal-3.5 Pro
+## 7. Prompting
 
 `prompt` and `keyterms_prompt` are **complementary** — use either, or both together. `prompt` is a contextual *description* of the audio (domain → scenario → full detail), **not** formatting/behavioral instructions (those are ignored). `keyterms_prompt` is an explicit list of terms to boost (up to 1,000 for async). Start with neither and add only for vocabulary the model gets wrong.
 
 ```python
 config = aai.TranscriptionConfig(
-    speech_models=["universal-3-5-pro"],
+    speech_models=["assemblyai-stt-3-7"],
     prompt="Cardiology consultation about chest pain symptoms.",
     keyterms_prompt=["Dr. Smith", "ECG", "hypertension"],
 )
@@ -411,7 +408,7 @@ transcript = aai.Transcriber().transcribe("https://example.com/audio.mp3", confi
 print(transcript.text)
 ```
 
-> **Note on disfluencies:** Enable `disfluencies=True` to keep "ums" and "uhs" in the transcript.
+> **Note on disfluencies:** AssemblyAI-STT-3.7 keeps "ums" and "uhs" by default. Set `disfluencies=False` to remove most of them.
 
 ---
 
@@ -419,7 +416,7 @@ print(transcript.text)
 
 Use `assemblyai.streaming.v3` for new realtime STT code. In 1.x the classes are named `RealTime*` — `RealTimeTranscriber`, `RealTimeTranscriberOptions`, `RealTimeParameters`, `RealTimeEvents`, `RealTimeError`. The former `Streaming*` names are still bound to the same objects (so `isinstance` checks and old imports keep working), but write the `RealTime*` names.
 
-Set `speech_model="universal-3-6-pro"` explicitly. The SDK sends no model when you omit it, so the server default applies (currently `universal-3-6-pro`), but pinning it keeps behavior deterministic. The enum validates locally: `universal-3-6-pro` needs **≥1.1.0**. `sample_rate` is required for PCM encodings and optional for the self-describing compressed ones (`opus`, `ogg_opus`, `aac`).
+Set `speech_model` to `assemblyai-stt-3-7-realtime-agent` for voice agents and most live audio, or `assemblyai-stt-3-7-realtime` for live meetings and notetakers. The SDK checks the name against its own list, so these need **≥1.10.1**; older releases raise a `ValidationError`. `sample_rate` is required for PCM encodings and optional for the self-describing compressed ones (`opus`, `ogg_opus`, `aac`).
 
 ```python
 from assemblyai.streaming.v3 import RealTimeParameters, RealTimeTranscriber
@@ -428,7 +425,7 @@ transcriber = RealTimeTranscriber(api_key="YOUR_API_KEY")
 
 transcriber.connect(
     RealTimeParameters(
-        speech_model="universal-3-6-pro",
+        speech_model="assemblyai-stt-3-7-realtime-agent",
         sample_rate=16_000,
     )
 )
@@ -540,6 +537,7 @@ transcriber.warm()  # optional: pre-warm so transcribe() reuses the open connect
 result = transcriber.transcribe(
     "/path/to/local/recording.wav",
     config=aai.SyncTranscriptionConfig(
+        model="universal-3-6-pro",
         prompt="Customer voice message about an online order.",
         keyterms_prompt=["AssemblyAI"],
         timestamps=True,  # opt-in word-level start/end (ms)
@@ -548,7 +546,7 @@ result = transcriber.transcribe(
 print(result.text)
 ```
 
-Accepts a local file path, raw bytes, or a stream — **not a URL**. There is also `transcribe_async()` and `close()`, and `AsyncSyncTranscriber` (added in 1.0.0) for asyncio callers, with an awaitable `warm()`. The model defaults to `universal-3-5-pro` (the only sync model in the SDK). `SyncTranscriptionConfig` fields mirror the REST `config` part: `model`, `prompt`, `keyterms_prompt`, `conversation_context`, `language_codes`, `timestamps`, and `sample_rate`/`channels` for raw PCM. See `references/api-reference.md` §16 for limits and error codes.
+Accepts a local file path, raw bytes, or a stream — **not a URL**. There is also `transcribe_async()` and `close()`, and `AsyncSyncTranscriber` (added in 1.0.0) for asyncio callers, with an awaitable `warm()`. Set `model="universal-3-6-pro"` as a plain string (the `SyncSpeechModel` enum doesn't list it): when it's omitted, the SDK sends `universal-3-5-pro`, which is retired for Sync and routes to `universal-3-6-pro`. `SyncTranscriptionConfig` fields mirror the REST `config` part: `model`, `prompt`, `keyterms_prompt`, `conversation_context`, `language_codes`, `timestamps`, and `sample_rate`/`channels` for raw PCM. See `references/api-reference.md` §16 for limits and error codes.
 
 ---
 
@@ -697,13 +695,15 @@ The async HTTP transcribers hold a connection pool, so use them as async context
 ```python
 import asyncio
 
-from assemblyai.prerecorded.v2 import AsyncTranscriber
+from assemblyai.prerecorded.v2 import AsyncTranscriber, TranscriptionConfig
 
 
 async def main():
+    config = TranscriptionConfig(speech_models=["assemblyai-stt-3-7"])
     async with AsyncTranscriber(api_key="YOUR_API_KEY") as transcriber:
         transcript = await transcriber.transcribe(
             "https://example.com/audio.mp3",
+            config=config,
             poll_timeout=300,
         )
         print(transcript.text)
