@@ -406,7 +406,7 @@ Routes are versioned as of July 2026 — the unprefixed `/transcribe` still work
 | Part | Content-Type | Notes |
 |------|-------------|-------|
 | `audio` | `audio/wav` or `audio/pcm`; on `/v1/transcribe` also `audio/aac`, `audio/mpeg` (MP3), `audio/mp4` (M4A), `audio/ogg` (Ogg/Opus), `audio/flac` or `audio/webm` | **Required.** Raw audio bytes. For raw PCM use S16LE little-endian. |
-| `config` | `application/json` | Optional config object (below). |
+| `config` | `application/json` | Config object (below). Optional on `/v1/transcribe`. On `/v1/transcribe/live`, required and sent before `audio`; `{}` for no options. |
 
 `config` fields:
 
@@ -483,7 +483,7 @@ When to use: short pre-recorded clips needing an immediate response (voice messa
 
 ## 17. Dictation API (Short-Form Dictation, Transcript + Rewrite)
 
-A **separate service** from Sync STT (§16) with its own hostname and request shape: spoken audio in, the **verbatim transcript plus an LLM-rewritten, send-ready version** out, in a single request/response. Cleanup runs by default (filler removed, self-corrections resolved, punctuation/capitalization applied); `llm_instruction` asks for a different shape. Runs on Universal-3.5 Pro, 32 languages. Full guidance in `references/dictation.md`.
+A **separate service** from Sync STT (§16) with its own hostname and request shape: spoken audio in, the **verbatim transcript plus an LLM-rewritten, send-ready version** out, in a single request/response. Cleanup runs by default (filler removed, self-corrections resolved, punctuation/capitalization applied); `llm_instruction` asks for a different shape. Runs on Universal-3.6 Pro, 32 languages. Full guidance in `references/dictation.md`.
 
 ### Endpoint
 
@@ -530,6 +530,8 @@ No model header — unlike Sync STT there is no `X-AAI-Model`.
 | `stt_prompt` | string | ≤**6000** chars. Contextual *description* of the audio, prepended to the built-in transcription prompt. Alias `prompt`; sending both → `400`. |
 | `keyterms_prompt` | string[] | ≤**100 terms / 8000 chars** total. Exact strings to bias toward. Aliases `keyterms` / `word_boost` accepted — send only one of the three or `400`. |
 | `llm_instruction` | string \| null | ≤**2048** chars. Plain-English rewrite task; **replaces** the default cleanup. Omit or `null` to keep the default. Describe only the transformation — output-format / "don't answer the text" / "leave clean input alone" rules are enforced server-side. |
+| `rewrite_mode` | string | `"smart"` (default) or `"fast"` (lighter cleanup, lowest latency). |
+| `llm` | object | Your own LLM Gateway chat completions request for the rewrite, instead of `llm_instruction`; sending both → `400`. See `references/dictation.md`. |
 
 There is **no** `model`, `timestamps`, `conversation_context`, `speaker_labels`, or `redact_pii`.
 
@@ -552,7 +554,7 @@ There is **no** `model`, `timestamps`, `conversation_context`, `speaker_labels`,
 
 - `text` is **always the verbatim transcript**, never touched by the LLM; the rewrite is in `llm_response`.
 - `words[]` carries `text` + `confidence` only — **no `start`/`end`** (Dictation has no `timestamps` option).
-- **The rewrite is best-effort.** On failure the call is still `200` with `llm_response: null` and `llm_error: "timeout"` (5s internal deadline) or `"error"`. Fall back to `text`; never treat non-null `llm_error` as a failed request. SDKs derive `final_text` = `llm_response ?? text`.
+- **The rewrite is best-effort.** On failure the call is still `200` with `llm_response: null` and `llm_error` saying why (`"timeout"`, `"error"`, `"truncated"` and others; full list in `references/dictation.md`). Fall back to `text`; never treat non-null `llm_error` as a failed request. SDKs derive `final_text` = `llm_response ?? text`.
 - `sync_time_ms` and `auth_time_ms` are portions of `request_time_ms`. Include `session_id` in support requests.
 
 ### Audio Requirements
@@ -570,8 +572,8 @@ Two body shapes: `{status, title, detail}` and `{error, error_code}`. Read `deta
 
 | HTTP | Shape | Cause |
 |------|-------|-------|
-| 400 | `error`/`error_code` | Missing/empty `audio`; on `/live`, missing `config` or `config` after `audio`; `config` not valid JSON; body not multipart |
-| 400 | `status`/`title`/`detail` | Valid JSON `config` that fails validation: unknown field, over a length cap, unsupported language code, both `stt_prompt` and `prompt` |
+| 400 | `error`/`error_code` | Missing/empty `audio`; on `/live`, missing `config` or `config` after `audio`; `config` not valid JSON; body not multipart; a Dictation-specific field such as `stt_prompt` fails validation |
+| 400 | `status`/`title`/`detail` | A transcription field in `config` fails validation: unknown field, value out of range, over a length cap, unsupported language code. On `/v1/transcribe`, also audio under 80 ms or that can't be decoded |
 | 401 | `status`/`title`/`detail` | Missing `Authorization` header or invalid key |
 | 413 | `error`/`error_code` | `/live`: audio passed 120s or the size cap (`audio_too_large`; can arrive **mid-upload**). Send the whole recording to `/v1/transcribe` |
 | 413 | `status`/`title`/`detail` | `/v1/transcribe`: audio longer than 20 minutes |

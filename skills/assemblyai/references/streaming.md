@@ -443,4 +443,4 @@ The webhook fires **once** after the session ends, delivering all finalized turn
 ### Additional Recommendations
 
 - Use **16kHz** sample rate for best balance of quality and bandwidth.
-- Align VAD (Voice Activity Detection) thresholds at **0.3** for consistent behavior between your application's VAD and AssemblyAI's streaming endpoint.
+- Keep your application's VAD (Voice Activity Detection) threshold equal to AssemblyAI's `vad_threshold` (default **0.2**) for consistent behavior between the two.

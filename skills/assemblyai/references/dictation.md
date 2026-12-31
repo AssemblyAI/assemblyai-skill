@@ -2,7 +2,7 @@
 
 Dictation: send spoken audio in a single HTTP call and get back **send-ready cleaned-up text together with the verbatim transcript**. Filler is removed, self-corrections resolve to what the speaker landed on, and punctuation and capitalization are applied — by default, with no configuration. Set `llm_instruction` to ask for a different shape instead (a bulleted task list, a clinical chart note, a booking confirmation).
 
-Dictation is a **separate service** from Sync, Pre-recorded, and Streaming STT, with its own hostname (`dictation.assemblyai.com`) and its own request shape. It runs on Universal-3.5 Pro across **32 languages**. The transcript rewrite is the one feature Dictation has that no other AssemblyAI STT API does.
+Dictation is a **separate service** from Sync, Pre-recorded, and Streaming STT, with its own hostname (`dictation.assemblyai.com`) and its own request shape. It runs on Universal-3.6 Pro across **32 languages**. The transcript rewrite is the one feature Dictation has that no other AssemblyAI STT API does.
 
 **When to use which short-form API:**
 
@@ -75,6 +75,8 @@ The config accepts **exactly** these fields. An unknown field is rejected with `
 | `stt_prompt` | string | Max **6000** chars. Contextual *description* of the audio (e.g. `"A doctor dictating a patient visit note."`), prepended to the base transcription prompt, which always applies. Describes the situation — **not** instructions to the model. Also accepted as `prompt`; sending both → `400`. |
 | `keyterms_prompt` | string[] | Max **100 terms / 8000 chars total**. Exact strings to bias the decoder toward (names, drug names, SKUs, jargon). Same name as Streaming/Pre-recorded. Legacy aliases `keyterms` and `word_boost` are accepted — send **only one** of the three or the request is `400`. Keep it to genuinely hard terms; common words dilute the list. |
 | `llm_instruction` | string \| null | Max **2048** chars. Plain-English description of the rewrite you want. **Replaces** the default cleanup task (it does not add to it). Omitting the field or sending `null` keeps the default cleanup. |
+| `rewrite_mode` | string | Model tier for the rewrite. `"smart"` (default) resolves self-corrections consistently and follows `llm_instruction` more reliably; `"fast"` gives a lighter cleanup at the lowest latency. |
+| `llm` | object | Your own LLM Gateway chat completions request for the rewrite, instead of `llm_instruction` (sending both → `400`). Put `{{turn}}` where the transcript goes in `messages` or `prompt`. See [Sending your own LLM request](https://www.assemblyai.com/docs/dictation/transcript-rewriting#sending-your-own-llm-request). |
 
 **The three knobs do different jobs.** `stt_prompt` and `keyterms_prompt` steer the ASR model *while it writes the transcript*; `llm_instruction` tells the LLM what to do with that transcript *afterwards*. They compose freely.
 
@@ -120,7 +122,7 @@ Raw PCM is the easiest format to upload while the user is still speaking (no con
 | `words` | array | `{ text, confidence }` per word. **No `start`/`end` timestamps** (unlike Sync STT's opt-in `timestamps`). |
 | `confidence` | number | Overall transcription confidence, 0–1. |
 | `llm_response` | string \| null | The rewritten text. `null` when the rewrite failed. |
-| `llm_error` | `"timeout"` \| `"error"` \| null | Set when the rewrite failed. `timeout` = the rewrite passed its **5-second** internal deadline. |
+| `llm_error` | string \| null | Set when the rewrite failed: `timeout`, `error`, `truncated`, `prompt_not_found`, `context_exceeded`, `unsupported_param`, `rate_limited`, `invalid_request` or `upstream_error`. |
 | `audio_duration_ms` | number | Duration of the submitted audio. |
 | `session_id` | string (uuid) | Request identifier — include it in support requests. |
 | `request_time_ms` | number | Total server-side processing time. |
@@ -237,13 +239,13 @@ Two body shapes — **read both** (check `detail` first, fall back to `error`):
 
 | Shape | Used for |
 |-------|----------|
-| `{"status", "title", "detail"}` | `401`, `415`, `429`, config validation `400`s, and `413` on `/v1/transcribe` |
-| `{"error", "error_code"}` | Malformed requests (`bad_request`: bad body, config not valid JSON, wrong part order), `413` on `/live`, `502`, `503`, `504` |
+| `{"status", "title", "detail"}` | `401`, `415`, `429`, `400` for an invalid transcription field in `config`, and `413` on `/v1/transcribe` |
+| `{"error", "error_code"}` | Malformed requests (`bad_request`: bad body, config not valid JSON, wrong part order), `400` for an invalid Dictation-specific field such as `stt_prompt`, `413` on `/live`, `502`, `503`, `504` |
 
 | HTTP | Body shape | Cause | Retry? |
 |------|-----------|-------|--------|
-| 400 | `error`/`error_code` | Missing/empty `audio`, on `/live` missing `config` or `config` after `audio`, `config` not valid JSON | Fix request |
-| 400 | `status`/`title`/`detail` | Well-formed `config` that fails validation: unknown field, value out of range, over a length limit, unsupported language code, both `stt_prompt` and `prompt` | Fix request |
+| 400 | `error`/`error_code` | Missing/empty `audio`, on `/live` missing `config` or `config` after `audio`, `config` not valid JSON, or a Dictation-specific field such as `stt_prompt` fails validation | Fix request |
+| 400 | `status`/`title`/`detail` | A transcription field in `config` fails validation: unknown field, value out of range, over a length limit, unsupported language code. On `/v1/transcribe`, also audio under 80 ms or that can't be decoded | Fix request |
 | 401 | `status`/`title`/`detail` | Missing `Authorization` header or invalid key | No |
 | 413 | `error`/`error_code` | `/live`: audio passed 120 seconds or the size cap (`audio_too_large`; can arrive mid-upload) | Send the whole recording to `/v1/transcribe` |
 | 413 | `status`/`title`/`detail` | `/v1/transcribe`: audio longer than 20 minutes | Use the async API |
@@ -387,7 +389,7 @@ print(result.final_text)  # rewrite, falling back to the transcript
 - `open_live(config=None)` returns a `DictationLiveSession` for **push-style** sources (a mic callback, a WebRTC track, a telephony stream): `session.write(chunk)` from any thread (never blocks), `session.close()` ends the audio, `session.result()` waits for the `DictationResponse`; `session.abort()` drops the request. Use it as a context manager — a clean exit closes, an exception aborts.
 - `warm()` returns `True`/`False` and never raises. Pair with `aai.settings.keepalive_expiry` so the pooled connection survives the recording.
 - `AsyncDictationTranscriber` (asyncio) has the same `transcribe_live` / `open_live` / `warm` surface; `asyncio.create_task(transcriber.warm())` overlaps the handshake with whatever else is happening.
-- Failures raise `DictationError` with `status_code`, `error_code` (snake_cased server `title`, when present), and `retry_after` (seconds, from `Retry-After` on 429/503; `None` when absent — use your own backoff).
+- Failures raise `DictationError` with `status_code`, `error_code` (snake_cased server `title`, when present), and `retry_after` (seconds, from `Retry-After` on a 429; `None` when absent — use your own backoff).
 - `aai.settings.dictation_http_timeout` (default 300s) bounds each socket operation, not the whole request; the transcriber is also a context manager (`with aai.DictationTranscriber() as t:`).
 
 ```python
@@ -433,6 +435,6 @@ console.log(result.final_text); // rewrite, falling back to the transcript
 - `client.dictation` is a `DictationTranscriber`. `transcribeLive(audio, config?, options?)` accepts a local path, data URL, `Uint8Array`/`ArrayBuffer`, `Blob`/`File`, a web `ReadableStream`, a Node stream, or any (async) iterable of `Uint8Array` chunks — **not an http(s) URL**. `options` = `{ timeout?: number /* default 300_000 ms, whole request */, signal?: AbortSignal }`.
 - `openLive(config?, options?)` returns a `DictationLiveSession` for callback-driven sources: `session.write(chunk)` (never blocks), `session.close()`, `await session.result()`, `session.abort()`.
 - Raw PCM: set `sample_rate` **and** `channels` (setting either marks the audio as PCM and both become required). Leave both unset for WAV.
-- `DictationConfig` is exactly `{ sample_rate, channels, language_codes, stt_prompt, keyterms_prompt, llm_instruction }` — there is no `model`, `prompt`, `timestamps`, or `conversation_context` (those are Sync STT).
+- `DictationConfig` is exactly `{ sample_rate, channels, language_codes, stt_prompt, keyterms_prompt, llm_instruction, rewrite_mode }` (the SDK drops the API's `llm` field, so send that over HTTP) — there is no `model`, `prompt`, `timestamps`, or `conversation_context` (those are Sync STT).
 - Failures throw `DictationError` with `.status`, `.errorCode`, `.retryAfter`.
 - The chunked upload uses `fetch` with `duplex: "half"` under the hood, which is what lets the request start before the audio exists.
