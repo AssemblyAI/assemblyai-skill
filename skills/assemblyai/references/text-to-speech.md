@@ -111,7 +111,7 @@ In the order the catalog recommends them:
 - **Irish English:** `aai-brayden`
 - **Spanish:** `aai-antonioluis`, `aai-joseadrian`, `aai-malvina`
 - **German:** `aai-gunther`, `aai-horstpeter`
-- **French:** `aai-leonce`
+- **French:** `aai-anais`, `aai-erwan`
 
 For any other language, start with its default voice in [Languages](#languages).
 
