@@ -7,8 +7,8 @@ The LLM Gateway is an OpenAI-compatible API provided by AssemblyAI for applying 
 **Key difference from LeMUR:** There is no `transcript_ids` array. Either put the transcript text in `messages` yourself, or pass one `transcript_id` at the top level and put the tag `{{ transcript }}` in a message (see [Inject a Transcript by ID](#inject-a-transcript-by-id)).
 
 **Base URLs:**
-- Global: `https://llm-gateway.assemblyai.com/v1`
-- EU: `https://llm-gateway.eu.assemblyai.com/v1`
+- US (default): `https://llmgw.us.assemblyai.com/v1`
+- EU: `https://llmgw.eu.assemblyai.com/v1`
 
 **EU region:** Not every model runs in the EU. For EU data residency, use the EU base URL and pick a model whose `available_regions` includes `eu` in `GET /v1/models`.
 
@@ -27,13 +27,13 @@ The LLM Gateway is an OpenAI-compatible API provided by AssemblyAI for applying 
 **Call `GET /v1/models` for the current list. Don't answer from memory or from the model IDs in this file's examples.** Models are added and removed often, so this file doesn't list them. The endpoint needs no API key:
 
 ```bash
-curl -s https://llm-gateway.assemblyai.com/v1/models \
+curl -s https://llmgw.us.assemblyai.com/v1/models \
   | jq -r '.data[] | [.id, .name, .creator, .default_provider.name, (.available_regions | join("/"))] | @tsv'
 ```
 
 Do this before you recommend a model, write a model ID into code, or tell someone a model is or isn't available. If you can't reach the endpoint, say the ID is unconfirmed. Never say a model is unavailable just because this file doesn't mention it.
 
-The EU endpoint has its own list at `https://llm-gateway.eu.assemblyai.com/v1/models`. Check it as well for EU projects, and before you say a model isn't available.
+The EU endpoint has its own list at `https://llmgw.eu.assemblyai.com/v1/models`. Check it as well for EU projects, and before you say a model isn't available.
 
 Each entry has:
 
@@ -74,7 +74,7 @@ Supports:
 Pass `transcript_id` at the top level of the request to have the API replace the literal tag `{{ transcript }}` in your messages with the transcript's `text` field. This avoids fetching the transcript yourself before calling the LLM Gateway — just transcribe, then pass the ID.
 
 ```bash
-curl -X POST "https://llm-gateway.assemblyai.com/v1/chat/completions" \
+curl -X POST "https://llmgw.us.assemblyai.com/v1/chat/completions" \
   -H "Authorization: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -94,7 +94,7 @@ Important rules:
 ### cURL Example
 
 ```bash
-curl https://llm-gateway.assemblyai.com/v1/chat/completions \
+curl https://llmgw.us.assemblyai.com/v1/chat/completions \
   -H "Authorization: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -117,7 +117,7 @@ curl https://llm-gateway.assemblyai.com/v1/chat/completions \
 ```python
 import requests
 
-url = "https://llm-gateway.assemblyai.com/v1/chat/completions"
+url = "https://llmgw.us.assemblyai.com/v1/chat/completions"
 headers = {
     "Authorization": "YOUR_API_KEY",
     "Content-Type": "application/json",
@@ -139,7 +139,7 @@ print(result["choices"][0]["message"]["content"])
 
 ```javascript
 const response = await fetch(
-  "https://llm-gateway.assemblyai.com/v1/chat/completions",
+  "https://llmgw.us.assemblyai.com/v1/chat/completions",
   {
     method: "POST",
     headers: {
@@ -335,7 +335,7 @@ For multi-step agentic workflows, use a loop pattern where the model autonomousl
 ```python
 import requests
 
-url = "https://llm-gateway.assemblyai.com/v1/chat/completions"
+url = "https://llmgw.us.assemblyai.com/v1/chat/completions"
 headers = {
     "Authorization": "YOUR_API_KEY",
     "Content-Type": "application/json",
@@ -455,7 +455,7 @@ The `json_schema.strict` field **defaults to `false`** — set it to `true` (as 
 import requests
 import json
 
-url = "https://llm-gateway.assemblyai.com/v1/chat/completions"
+url = "https://llmgw.us.assemblyai.com/v1/chat/completions"
 headers = {
     "Authorization": "YOUR_API_KEY",
     "Content-Type": "application/json",
@@ -553,7 +553,7 @@ Cache large, reusable prompt prefixes (system prompts, long transcripts, tool de
 
 ## Speech Understanding Endpoint
 
-Besides `/v1/chat/completions`, the LLM Gateway exposes **`POST /v1/understanding`** (`https://llm-gateway.assemblyai.com/v1/understanding`) for Translation, Speaker Identification, and Custom Formatting on an existing transcript. Pass `transcript_id` plus a `speech_understanding.request.<feature>` body. See `speech-understanding.md` for the full request/response shapes.
+Besides `/v1/chat/completions`, the LLM Gateway exposes **`POST /v1/understanding`** (`https://llmgw.us.assemblyai.com/v1/understanding`) for Translation, Speaker Identification, and Custom Formatting on an existing transcript. Pass `transcript_id` plus a `speech_understanding.request.<feature>` body. See `speech-understanding.md` for the full request/response shapes.
 
 ---
 
@@ -644,7 +644,7 @@ while True:
 
 # Step 3: Send transcript to LLM Gateway for analysis
 llm_response = requests.post(
-    "https://llm-gateway.assemblyai.com/v1/chat/completions",
+    "https://llmgw.us.assemblyai.com/v1/chat/completions",
     headers={"Authorization": API_KEY, "Content-Type": "application/json"},
     json={
         "model": "claude-sonnet-4-6",
@@ -683,7 +683,7 @@ if transcript.status == aai.TranscriptStatus.error:
 import requests
 
 llm_response = requests.post(
-    "https://llm-gateway.assemblyai.com/v1/chat/completions",
+    "https://llmgw.us.assemblyai.com/v1/chat/completions",
     headers={"Authorization": aai.settings.api_key, "Content-Type": "application/json"},
     json={
         "model": "claude-sonnet-4-6",

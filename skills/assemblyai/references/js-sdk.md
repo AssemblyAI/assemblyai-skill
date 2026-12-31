@@ -342,7 +342,7 @@ Use `fetch` to call the AssemblyAI LLM Gateway directly. Auth is `Authorization:
 
 ```typescript
 const response = await fetch(
-  "https://llm-gateway.assemblyai.com/v1/chat/completions",
+  "https://llmgw.us.assemblyai.com/v1/chat/completions",
   {
     method: "POST",
     headers: {

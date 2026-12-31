@@ -26,7 +26,7 @@ No API key yet? Send the developer to https://www.assemblyai.com/dashboard/signu
 | Dictation API (≤120s, transcript + rewrite) | `https://dictation.assemblyai.com` (global default, routes to nearest; `https://dictation.us.assemblyai.com` for US residency) | `https://dictation.eu.assemblyai.com` |
 | Text-to-Speech API (REST) | `https://tts.us.assemblyai.com` | `https://tts.eu.assemblyai.com` |
 | Text-to-Speech WebSocket | `wss://tts.us.assemblyai.com/v1/ws` | `wss://tts.eu.assemblyai.com/v1/ws` |
-| LLM Gateway | `https://llm-gateway.assemblyai.com/v1` | `https://llm-gateway.eu.assemblyai.com/v1` |
+| LLM Gateway | `https://llmgw.us.assemblyai.com/v1` | `https://llmgw.eu.assemblyai.com/v1` |
 | Streaming v3 | `wss://streaming.assemblyai.com/v3/ws` | `wss://streaming.eu.assemblyai.com/v3/ws` |
 | Streaming v2 (legacy) | `wss://api.assemblyai.com/v2/realtime/ws` | — |
 
@@ -278,7 +278,7 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 
 | Gotcha | Details |
 |--------|---------|
-| Available models | Call `GET https://llm-gateway.assemblyai.com/v1/models` (no API key) before naming a model or saying one is unavailable. Models change often, so this skill doesn't list them. See `references/llm-gateway.md` |
+| Available models | Call `GET https://llmgw.us.assemblyai.com/v1/models` (no API key) before naming a model or saying one is unavailable. Models change often, so this skill doesn't list them. See `references/llm-gateway.md` |
 | Structured outputs | Supported by models with `response_format` in `supported_parameters` from `GET /v1/models`. Use tool calling or prompting for the rest. Optional `post_processing_steps: [{"type": "json-repair"}]` repairs near-miss JSON |
 | `tool_calls` location | `tool_calls` lives at `choices[i].message.tool_calls` (under `message`), NOT at `choices[i].tool_calls` (under `choice`). `content` is `null` when only tool_calls are present |
 | `finish_reason` is provider-native | Don't branch tool-calling loops on `finish_reason == "tool_calls"` — the Gateway passes the provider's value through, so **Claude returns `tool_use`/`end_turn`** (OpenAI returns `tool_calls`/`stop`). Detect a tool call by the **presence of `message.tool_calls`**, not by `finish_reason` |
