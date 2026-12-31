@@ -203,7 +203,7 @@ Takes the `/v1/speech` body with these differences, and answers `text/event-stre
 
 ### Output Format
 
-The default output is **raw** mono signed 16-bit little-endian PCM at 24 kHz with no header (`Content-Type: audio/pcm;rate=24000;channels=1`), not a playable WAV file. Ask for `"container": "wav"` to get a file a player opens, or play raw PCM with `ffplay -f s16le -ar 24000 -ac 1 speech.pcm`. A browser can't play raw audio from an `<audio>` element or a `Blob`: add a WAV header, or decode the samples yourself. WebSocket sessions have no WAV option, so this applies to all session audio; take the sample rate from `Begin.configuration.sample_rate`. G.711 is `audio/PCMU` / `audio/PCMA`, and MP3 is `audio/mpeg`.
+The default output is **raw** mono signed 16-bit little-endian PCM at 24 kHz with no header (`Content-Type: audio/pcm;rate=24000;channels=1`), not a playable WAV file. Ask for `"container": "wav"` to get a file a player opens, or play raw PCM with `ffplay -f s16le -ar 24000 speech.pcm`. A browser can't play raw audio from an `<audio>` element or a `Blob`: add a WAV header, or decode the samples yourself. WebSocket sessions have no WAV option, so this applies to all session audio; take the sample rate from `Begin.configuration.sample_rate`. G.711 is `audio/PCMU` / `audio/PCMA`, and MP3 is `audio/mpeg`.
 
 ### Response Headers (`X-TTS-*`)
 
