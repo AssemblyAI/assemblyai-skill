@@ -1,6 +1,6 @@
 # AssemblyAI Dictation API Reference
 
-Short-form dictation: send one spoken utterance (≤120s) in a single HTTP call and get back **send-ready cleaned-up text together with the verbatim transcript**. Filler is removed, self-corrections resolve to what the speaker landed on, and punctuation and capitalization are applied — by default, with no configuration. Set `llm_instruction` to ask for a different shape instead (a bulleted task list, a clinical chart note, a booking confirmation).
+Dictation: send spoken audio in a single HTTP call and get back **send-ready cleaned-up text together with the verbatim transcript**. Filler is removed, self-corrections resolve to what the speaker landed on, and punctuation and capitalization are applied — by default, with no configuration. Set `llm_instruction` to ask for a different shape instead (a bulleted task list, a clinical chart note, a booking confirmation).
 
 Dictation is a **separate service** from Sync, Pre-recorded, and Streaming STT, with its own hostname (`dictation.assemblyai.com`) and its own request shape. It runs on Universal-3.5 Pro across **32 languages**. The transcript rewrite is the one feature Dictation has that no other AssemblyAI STT API does.
 
@@ -9,7 +9,7 @@ Dictation is a **separate service** from Sync, Pre-recorded, and Streaming STT, 
 | Need | Use |
 |------|-----|
 | Verbatim transcript of a short clip (≤120s through the SDKs, ≤20 min over HTTP), lowest latency, optional word timestamps | **Sync STT** (`sync.assemblyai.com`) |
-| Cleaned-up / reshaped text **and** the verbatim transcript from one ≤120s utterance | **Dictation** (`dictation.assemblyai.com`) |
+| Cleaned-up / reshaped text **and** the verbatim transcript of dictated speech (≤120s live or through the SDKs, ≤20 min for a finished recording over HTTP) | **Dictation** (`dictation.assemblyai.com`) |
 | Audio too long for either, URLs, diarization, PII redaction, audio intelligence | Pre-recorded (async) API |
 | Live partial transcripts while the speaker is still talking | Streaming v3 |
 
@@ -21,7 +21,13 @@ Dictation is a **separate service** from Sync, Pre-recorded, and Streaming STT, 
 
 ```
 POST https://dictation.assemblyai.com/v1/transcribe/live
+POST https://dictation.assemblyai.com/v1/transcribe
 ```
+
+- **`/v1/transcribe/live`** (`/live` below) takes audio while it is still being recorded, so short dictations come back fastest. WAV or PCM only, ≤120 seconds. The SDKs always use it.
+- **`/v1/transcribe`** takes a finished recording, over HTTP only. Use it for compressed audio (such as WebM from a browser recorder) or anything longer than 120 seconds, up to 20 minutes. Same `config` fields and response.
+
+If you can't tell how long the user will talk, start on `/live`, keep a copy of the audio, and on `413` with `error_code: "audio_too_large"` send the whole recording to `/v1/transcribe` once it ends.
 
 | Host | Region |
 |------|--------|
@@ -31,7 +37,7 @@ POST https://dictation.assemblyai.com/v1/transcribe/live
 
 Request format, headers, and parameters are identical on all three hosts. The global host may process data in either the US or EU — call a regional host explicitly when residency matters.
 
-- The endpoint is **`/v1` only** — there is no unversioned alias. `/v1/transcribe/stream` (the path it shipped under) still reaches the same handler; new code should use `/v1/transcribe/live`.
+- `/v1/transcribe/stream` (the path `/v1/transcribe/live` shipped under) still reaches the same handler; new code should use `/v1/transcribe/live`.
 - **No URL ingestion.** Audio bytes go in the request body; there is no `audio_url`, no upload step, no job ID, and no polling.
 
 ## Authentication
@@ -44,14 +50,14 @@ Raw key, **no `Bearer` prefix** (same as the async REST API). Missing header →
 
 ## Request Body (`multipart/form-data`)
 
-Two parts, **in this order**:
+Two parts. On `/v1/transcribe/live` they must be **in this order**; on `/v1/transcribe`, `config` is optional and the order doesn't matter:
 
 | Part | Content-Type | Notes |
 |------|-------------|-------|
-| `config` | `application/json` | **Required, and must come first.** A JSON object. Send `{}` to transcribe with defaults (including the default cleanup rewrite). |
-| `audio` | `audio/wav` or `audio/pcm` | **Required.** Raw audio bytes, ≤120 seconds. May be uploaded in chunks as it is captured. |
+| `config` | `application/json` | **Required on `/live`, and must come first.** A JSON object. Send `{}` to transcribe with defaults (including the default cleanup rewrite). |
+| `audio` | `audio/wav` or `audio/pcm`; on `/v1/transcribe` also `audio/aac`, `audio/mpeg` (MP3), `audio/mp4` (M4A), `audio/ogg` (Ogg/Opus), `audio/flac` or `audio/webm` | **Required.** Raw audio bytes. On `/live`, may be uploaded in chunks as it is captured. |
 
-**Why the order matters:** the server starts transcribing audio as it arrives and cannot begin without the config. An `audio` part that arrives before `config`, or a body with no `config` part, is rejected with `400` (`error_code: "bad_request"`). A body that isn't multipart at all gets the same error:
+**Why the order matters on `/live`:** the server starts transcribing audio as it arrives and cannot begin without the config. An `audio` part that arrives before `config`, or a body with no `config` part, is rejected with `400` (`error_code: "bad_request"`). A body that isn't multipart at all gets the same error:
 
 ```json
 {"error": "request must be multipart/form-data with a `config` part followed by an `audio` part", "error_code": "bad_request"}
@@ -65,7 +71,7 @@ The config accepts **exactly** these fields. An unknown field is rejected with `
 |-------|------|-------|
 | `sample_rate` | integer | Source sample rate in Hz (e.g. `16000`). **Required for `audio/pcm`.** Ignored for WAV (read from the header). |
 | `channels` | integer | Channel count. **Required for `audio/pcm`.** Ignored for WAV. |
-| `language_codes` | string[] | Language(s) of the audio as ISO codes. **Always a list** — `["es"]` for monolingual, `["en", "es"]` for code-switching audio. Default `["en"]`. A code outside the 32 supported (below) → `400` whose `detail` lists the full set. Applies to the transcript only; the rewrite follows the transcript's language unless `llm_instruction` says otherwise. |
+| `language_codes` | string[] | Language(s) of the audio as ISO codes. **Always a list** — `["es"]` for monolingual, `["en", "es"]` for code-switching audio. No steering when omitted. A code outside the 32 supported (below) → `400` whose `detail` lists the full set. Applies to the transcript only; the rewrite follows the transcript's language unless `llm_instruction` says otherwise. |
 | `stt_prompt` | string | Max **6000** chars. Contextual *description* of the audio (e.g. `"A doctor dictating a patient visit note."`), prepended to the base transcription prompt, which always applies. Describes the situation — **not** instructions to the model. Also accepted as `prompt`; sending both → `400`. |
 | `keyterms_prompt` | string[] | Max **100 terms / 8000 chars total**. Exact strings to bias the decoder toward (names, drug names, SKUs, jargon). Same name as Streaming/Pre-recorded. Legacy aliases `keyterms` and `word_boost` are accepted — send **only one** of the three or the request is `400`. Keep it to genuinely hard terms; common words dilute the list. |
 | `llm_instruction` | string \| null | Max **2048** chars. Plain-English description of the rewrite you want. **Replaces** the default cleanup task (it does not add to it). Omitting the field or sending `null` keeps the default cleanup. |
@@ -74,12 +80,12 @@ The config accepts **exactly** these fields. An unknown field is rejected with `
 
 ### Audio requirements
 
-| Constraint | Value |
-|------------|-------|
-| Max duration | 120 s |
-| Sample width | 16-bit only |
-| Formats | WAV (`audio/wav`) or raw PCM S16LE (`audio/pcm`) |
-| Compressed formats | **Rejected with `415`** — MP3, M4A, FLAC, OGG, WebM cannot be decoded incrementally. Decode to WAV/PCM first. |
+| Constraint | `/v1/transcribe/live` (HTTP and SDKs) | `/v1/transcribe` (HTTP) |
+|------------|-------|-------|
+| Duration | ≤120 s | 80 ms – 20 minutes |
+| Max size | 256 MB | 256 MB |
+| Sample width (WAV and PCM) | 16-bit only | 16-bit only |
+| Formats | WAV or raw PCM S16LE. Compressed formats are **rejected with `415`**, because they can't be decoded incrementally | WAV, raw PCM S16LE, AAC, MP3, M4A, Ogg/Opus, FLAC or WebM |
 
 Raw PCM is the easiest format to upload while the user is still speaking (no container header to finalize): declare `sample_rate` and `channels` in `config` and send frames as they come off the microphone.
 
@@ -231,20 +237,23 @@ Two body shapes — **read both** (check `detail` first, fall back to `error`):
 
 | Shape | Used for |
 |-------|----------|
-| `{"status", "title", "detail"}` | Most errors: `401`, config validation `400`s, `413`, `415`, `429`, `5xx` |
-| `{"error", "error_code"}` | Only errors raised while **parsing the request itself** (malformed body, config not valid JSON, wrong part order). `error_code` is `bad_request` in practice. |
+| `{"status", "title", "detail"}` | `401`, `415`, `429`, config validation `400`s, and `413` on `/v1/transcribe` |
+| `{"error", "error_code"}` | Malformed requests (`bad_request`: bad body, config not valid JSON, wrong part order), `413` on `/live`, `502`, `503`, `504` |
 
 | HTTP | Body shape | Cause | Retry? |
 |------|-----------|-------|--------|
-| 400 | `error`/`error_code` | Missing/empty `audio`, missing `config` or `config` after `audio`, `config` not valid JSON | Fix request |
+| 400 | `error`/`error_code` | Missing/empty `audio`, on `/live` missing `config` or `config` after `audio`, `config` not valid JSON | Fix request |
 | 400 | `status`/`title`/`detail` | Well-formed `config` that fails validation: unknown field, value out of range, over a length limit, unsupported language code, both `stt_prompt` and `prompt` | Fix request |
 | 401 | `status`/`title`/`detail` | Missing `Authorization` header or invalid key | No |
-| 413 | `status`/`title`/`detail` | Audio exceeded the size cap (can arrive mid-upload) | Fix audio |
-| 415 | `status`/`title`/`detail` | `audio` part is not `audio/wav` or `audio/pcm` | Decode to WAV/PCM |
+| 413 | `error`/`error_code` | `/live`: audio passed 120 seconds or the size cap (`audio_too_large`; can arrive mid-upload) | Send the whole recording to `/v1/transcribe` |
+| 413 | `status`/`title`/`detail` | `/v1/transcribe`: audio longer than 20 minutes | Use the async API |
+| 415 | `status`/`title`/`detail` | Format not accepted: on `/live`, anything but `audio/wav` or `audio/pcm` | On `/live`, send to `/v1/transcribe` or decode to WAV/PCM |
 | 429 | `status`/`title`/`detail` | Rate limited | Back off (honor `Retry-After`) |
-| 502 | `status`/`title`/`detail` | Transcription upstream unavailable | Retry once, then surface |
-| 503 | `status`/`title`/`detail` | Server at capacity | Back off (honor `Retry-After`) |
-| 504 | `status`/`title`/`detail` | Transcription upstream timed out | Retry once, then surface |
+| 502 | `error`/`error_code` | Transcription upstream unavailable (`upstream_error`) | Retry once, then surface |
+| 503 | `error`/`error_code` | Server at capacity (`capacity_exceeded`) | Back off (`/live` sends no `Retry-After`) |
+| 504 | `error`/`error_code` | Transcription upstream timed out (`upstream_timeout`) | Retry once, then surface |
+
+On `/v1/transcribe`, `503` and `504` can also use the `status`/`title`/`detail` shape.
 
 Set the HTTP client timeout to **90 seconds** (typical short clips respond in under a second; the SDKs default to a 300s total budget). Include `session_id` when contacting support.
 
@@ -268,6 +277,15 @@ curl -X POST https://dictation.assemblyai.com/v1/transcribe/live \
   -H 'Authorization: YOUR_API_KEY' \
   -F 'config={"stt_prompt": "A doctor dictating a patient visit note.", "keyterms_prompt": ["amoxicillin", "lisinopril", "metoprolol"], "llm_instruction": "Remove filler words and rewrite as a concise clinical chart note."};type=application/json' \
   -F 'audio=@sample.wav;type=audio/wav'
+```
+
+### cURL — finished recording in a compressed format
+
+```bash
+curl -X POST https://dictation.assemblyai.com/v1/transcribe \
+  -H 'Authorization: YOUR_API_KEY' \
+  -F 'config={"stt_prompt": "A doctor dictating a patient visit note."};type=application/json' \
+  -F 'audio=@sample.webm;type=audio/webm'
 ```
 
 ### Python (raw HTTP with `requests`)

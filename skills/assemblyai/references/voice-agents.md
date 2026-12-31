@@ -112,13 +112,13 @@ async def entrypoint(ctx: agents.JobContext):
         stt=assemblyai.STT(
             # model and vad_threshold belong together: retest the threshold if you change the model.
             model="assemblyai-stt-3-7-realtime-agent",
-            vad_threshold=0.3,
+            vad_threshold=0.2,  # the API default; keep equal to Silero's, and raise both in noise
             mode="balanced",  # use the API's preset instead of the plugin's 100ms windows
             # continuous_partials defaults to True: ~1s partials during long turns. Set False for ~3s.
             # interruption_delay=500,  # Optional: more confident first partial (~756ms effective). Default 0 (~256ms effective).
         ),
         tts=assemblyai.TTS(model="assemblyai-tts-1-1", voice="aai-montgomery"),
-        vad=silero.VAD.load(activation_threshold=0.3),
+        vad=silero.VAD.load(activation_threshold=0.2),
     )
     await session.start(room=ctx.room, agent=Assistant())
     await session.generate_reply(instructions="Greet the user and offer your assistance.")
@@ -143,9 +143,9 @@ session = AgentSession(
     stt=assemblyai.STT(
         # model and vad_threshold belong together: retest the threshold if you change the model.
         model="assemblyai-stt-3-7-realtime-agent",
-        vad_threshold=0.3,
+        vad_threshold=0.2,  # the API default; keep equal to Silero's, and raise both in noise
     ),
-    vad=silero.VAD.load(activation_threshold=0.3),
+    vad=silero.VAD.load(activation_threshold=0.2),
 )
 ```
 
@@ -183,7 +183,7 @@ japanese_tts = assemblyai.TTS(
 |---------|-----|
 | The plugin sends **100ms** `min_turn_silence`/`max_turn_silence` on U3 Pro models unless you set `mode` (API `balanced` default is 128/1280ms). `max_turn_silence` has no default of its own: when unset, the plugin sends it equal to `min_turn_silence`, even with `mode` set | In STT mode, pass `mode="balanced"` (the plugin then drops its 100ms windows) or set both silences explicitly (e.g. `min_turn_silence=128, max_turn_silence=1280`). Don't set only `min_turn_silence` |
 | `endpointing.min_delay` adds **500ms** on top of AssemblyAI endpointing | Set `endpointing={"min_delay": 0}` inside `TurnHandlingOptions` in STT mode |
-| Silero VAD default threshold is 0.5, AssemblyAI's U3 Pro default is 0.2 | Set both to 0.3 (`vad_threshold=0.3` on the STT, `activation_threshold=0.3` on Silero). A mismatch creates a dead zone that delays interruption |
+| Silero VAD default threshold is 0.5, AssemblyAI's U3 Pro default is 0.2 | Set Silero to match: `activation_threshold=0.2`. A mismatch creates a dead zone that delays interruption. If noise causes false triggers, raise both together |
 | Plugin runs an older STT model, or raises an error when you name `assemblyai-stt-3-7-realtime-agent` | Set `model="assemblyai-stt-3-7-realtime-agent"` on `livekit-agents` **1.8.12+**. Earlier versions don't support it and need the upgrade |
 | Old API: `turn_detection="stt"` directly on `AgentSession` | Use `turn_handling=TurnHandlingOptions(turn_detection="stt", ...)` (livekit-agents v1.5+) |
 | `continuous_partials` defaults to **`true`** (both the API and the LiveKit plugin, as of June 2026) | ~1s partials during long turns. `continuous_partials=False` slows mid-turn partials to ~3s |
@@ -355,7 +355,7 @@ Both frameworks support updating parameters mid-session without reconnecting:
 
 1. **Set `min_endpointing_delay=0`** in LiveKit STT mode — default 500ms is additive
 2. **Use 16kHz sample rate** — higher rates don't improve accuracy
-3. **Synchronize VAD thresholds** — set both local VAD and AssemblyAI `vad_threshold` to 0.3
+3. **Synchronize VAD thresholds** — keep local VAD equal to AssemblyAI's `vad_threshold` (default 0.2)
 4. **Avoid audio preprocessing/noise cancellation** before sending to AssemblyAI — artifacts cause more harm than background noise
 5. **Only enable features you need** — skip `speaker_labels` unless required
 6. **Use dynamic configuration** to adjust silence only when needed
