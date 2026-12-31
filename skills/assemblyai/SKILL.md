@@ -21,6 +21,8 @@ AssemblyAI provides the full voice AI stack on one API key: speech-to-text, text
 
 Dictation has no model setting.
 
+Which features you can use depends on the model. An older SDK or plugin may also not expose a feature or accept a model name.
+
 **Check the live docs before you write a model name.** This copy of the skill can be out of date. Read [model versions and deprecations](https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations), plus the model selection page for [pre-recorded](https://www.assemblyai.com/docs/pre-recorded-audio/select-the-speech-model) or [streaming](https://www.assemblyai.com/docs/streaming/select-the-speech-model). If they recommend a newer model than this table, use theirs. If you can't reach the docs, use the table and tell the developer which date it's from. Never use a name from memory: `universal-3-5-pro`, `universal-3-pro`, `u3-rt-pro`, `universal-streaming-english`, `best`, `nano` and `slam-1` are all outdated.
 
 **Float or pin.** Turn-detection defaults come with the model, so tuned values only fit the model they were tested on.
@@ -31,7 +33,7 @@ Dictation has no model setting.
 **When to use something else:**
 
 - **The developer asks for a specific model:** use it.
-- **An app that's already running on another model:** leave its model setting alone. Tell the developer 3.7 is available, link the [migration guide](https://www.assemblyai.com/docs/pre-recorded-audio/assemblyai-stt-3-7-migration-guide) (pre-recorded) or [model selection](https://www.assemblyai.com/docs/streaming/select-the-speech-model) (streaming), and switch only if they agree. Output, price and language coverage differ: for example, 3.7 keeps disfluencies by default.
+- **An app that's already running on another model:** leave its model setting alone. Tell the developer 3.7 is available, link the [migration guide](https://www.assemblyai.com/docs/pre-recorded-audio/assemblyai-stt-3-7-migration-guide) (pre-recorded) or [model selection](https://www.assemblyai.com/docs/streaming/select-the-speech-model) (streaming), and switch only if they agree. Output, price and language coverage differ: for example, 3.7 keeps disfluencies by default. If the app sets no model, don't assume it runs on 3.7, because some older accounts have an earlier default. Check which model ran (`speech_model_used` for pre-recorded, `Begin.configuration.model` for streaming), and if it's another model and 3.7 supports the audio's language, tell the developer about 3.7 in the same way and change it only if they agree.
 - **Pre-recorded audio in languages outside 3.7's 32:** use `["assemblyai-stt-3-7", "universal-2"]`. Add `universal-2` only for apps that need those languages.
 
 Older SDK and plugin versions don't know the 3.7 streaming names. Minimum versions: Python SDK **1.10.1**, Node SDK **4.43.4** (types), `livekit-agents` **1.8.12**, `@livekit/agents-plugin-assemblyai` **1.10.1**, `pipecat-ai` **1.17.0**. Tell the developer before you change a version their project has locked.
@@ -272,7 +274,7 @@ See `references/llm-gateway.md` for models, tool calling, structured outputs, an
 | Language detection | Requires minimum 15 seconds of spoken audio for reliable results. On its own, AssemblyAI-STT-3.7 never falls back to Universal-2 for a detected language it doesn't support; set `speech_models: ["assemblyai-stt-3-7", "universal-2"]` when the audio can be in any of Universal-2's 99 languages |
 | English localization | `language_detection_options.localization` accepts **only** `en_au` and `en_uk` (400 otherwise, max one per base language) and applies regional spelling; the response `language_code` then surfaces the applied locale (e.g. `en_au`) |
 | Sentiment analysis is English-only | For non-English audio the transcript completes normally but `sentiment_analysis_results` is **`null`** — no error is returned |
-| Disfluencies | AssemblyAI-STT-3.7 **keeps** disfluencies by default, and `disfluencies: true` on 3.7 also keeps repetitions, stutters, false starts, and contractions like "gonna". Universal-2 removes them unless `disfluencies: true`. Set `disfluencies: false` to remove most filler words on 3.7 (a few can remain). Whenever `assemblyai-stt-3-7` is in `speech_models`, the request defaults to `true` even if Universal-2 transcribes it |
+| Disfluencies | AssemblyAI-STT-3.7 **keeps** disfluencies by default, and `disfluencies: true` on 3.7 also keeps repetitions, stutters, false starts, and contractions like "gonna". Universal-2 removes them unless `disfluencies: true`. Set `disfluencies: false` to remove most filler words on 3.7 (a few can remain). Whenever `assemblyai-stt-3-7` is in `speech_models` or runs as the default, the request defaults to `true` even if Universal-2 transcribes it |
 | Medical Mode unsupported language | API silently skips Medical Mode and does not charge for it — check for warning in response |
 | Transcript `metadata.warnings` | The `Transcript` response now includes an optional `metadata` object. When present, `metadata.warnings` is an array of `{message}` objects describing issues processed during transcription (e.g. Medical Mode skipped due to unsupported language). `metadata` is omitted entirely when there is nothing to report |
 

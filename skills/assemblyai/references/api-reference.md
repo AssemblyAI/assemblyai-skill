@@ -58,7 +58,7 @@ Submit an audio file for transcription. Send a JSON body with the parameters bel
 | `redact_pii_return_unredacted` | boolean | When `true`, returns the original unredacted transcript alongside the redacted one in a single request. Response then includes `unredacted_text`, `unredacted_words`, and `unredacted_utterances`. Default `false`. |
 | `redact_static_entities` | object | Literal find-and-replace redaction layered on top of standard PII redaction. Maps a custom label to a list of exact terms, e.g. `{"INTERNAL_TOOL": ["Bearclaw", "Cubclaw"]}`. Requires `redact_pii: true` (else 400); matched terms are also redacted in audio when `redact_pii_audio` is on. |
 | `filter_profanity` | boolean | Filter profanity from transcript text. Default `false`. |
-| `disfluencies` | boolean | Include disfluencies (um, uh, etc.) in transcript. Default depends on the model: `true` whenever `assemblyai-stt-3-7` is in `speech_models`, `false` on Universal-2. On 3.7, `true` also keeps repetitions, stutters, and false starts. |
+| `disfluencies` | boolean | Include disfluencies (um, uh, etc.) in transcript. Default depends on the model: `true` whenever `assemblyai-stt-3-7` is in `speech_models` or runs as the default, `false` on Universal-2. On 3.7, `true` also keeps repetitions, stutters, and false starts. |
 | `multichannel` | boolean | Enable multichannel transcription. Default `false`. |
 | `custom_spelling` | array | Array of custom spelling rules. See Custom Spelling section. |
 | `webhook_url` | string | URL to receive a webhook when transcription completes. |
