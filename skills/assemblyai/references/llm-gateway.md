@@ -622,7 +622,7 @@ API_KEY = "YOUR_API_KEY"
 transcript_response = requests.post(
     "https://api.assemblyai.com/v2/transcript",
     headers={"Authorization": API_KEY, "Content-Type": "application/json"},
-    json={"audio_url": "https://example.com/audio.mp3"},
+    json={"audio_url": "https://example.com/audio.mp3", "speech_models": ["assemblyai-stt-3-7"]},
 )
 transcript_id = transcript_response.json()["id"]
 
@@ -673,8 +673,8 @@ import assemblyai as aai
 aai.settings.api_key = "YOUR_API_KEY"
 
 # Step 1: Transcribe
-transcriber = aai.Transcriber()
-transcript = transcriber.transcribe("https://example.com/audio.mp3")
+config = aai.TranscriptionConfig(speech_models=["assemblyai-stt-3-7"])
+transcript = aai.Transcriber(config=config).transcribe("https://example.com/audio.mp3")
 
 if transcript.status == aai.TranscriptStatus.error:
     raise Exception(f"Transcription failed: {transcript.error}")

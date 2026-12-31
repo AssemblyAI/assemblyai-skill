@@ -17,6 +17,7 @@ Recent additions worth knowing about, newest first:
 | Version | Change |
 |---------|--------|
 | 4.43.7 | `assemblyai-tts-1-1` and its 19 new languages added to the TTS types (any release with `client.tts` can use the model) |
+| 4.43.4 | `assemblyai-stt-3-7-realtime-agent` and `assemblyai-stt-3-7-realtime` added to `StreamingSpeechModel` |
 | 4.42.0 | **`client.tts`** for the Text-to-Speech API (§12): `synthesize()`, `stream()`, `session()`, `createTemporaryToken()`, `ttsBaseUrl` option, `TextToSpeechError` |
 | 4.41.7 | Typed Speech Understanding `summarization` request and response in the transcript config |
 | 4.41.6 | Dictation `rewrite_mode` (`"fast"` / `"smart"`) in the dictation config |
@@ -24,7 +25,7 @@ Recent additions worth knowing about, newest first:
 | 4.41.1 | Dictation/sync config caps raised to match the service (`stt_prompt` 6000, keyterms 100 / 8000, `llm_instruction` 2048) |
 | 4.40.0 | **`client.dictation`** for the Dictation API (§11); `client.sync.transcribeLive()` / `openLive()` streaming upload; no-speech fallback options for transcripts |
 | 4.38.0 | `client.llmGateway` (`chatCompletions()`, `listModels()`, `understanding()`), `llmGatewayBaseUrl` option, `LlmGatewayError` |
-| 4.37.1 | `universal-3-6-pro` added to `StreamingSpeechModel` (Universal-3.6 Pro Streaming, the current streaming flagship) |
+| 4.37.1 | `universal-3-6-pro` added to `StreamingSpeechModel` (Universal-3.6 Pro Streaming) |
 | 4.37.0 | **LeMUR removed.** Use the LLM Gateway (§9) |
 | 4.36.7 | `StreamingTranscriber.close()` no longer hangs when the socket closes without a `Termination` message; new optional `terminationTimeout` argument on `close()` (5000ms default, `0` waits indefinitely) |
 | 4.36.6 | `effort` (`"low"` \| `"medium"`) on the Speech Understanding feature requests |
@@ -46,6 +47,7 @@ const client = new AssemblyAI({ apiKey: process.env.ASSEMBLYAI_API_KEY! });
 
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
+  speech_models: ["assemblyai-stt-3-7"],
 });
 
 console.log(transcript.text);
@@ -56,6 +58,7 @@ console.log(transcript.text);
 ```typescript
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
+  speech_models: ["assemblyai-stt-3-7"],
   speaker_labels: true,
 });
 
@@ -64,14 +67,17 @@ for (const utterance of transcript.utterances!) {
 }
 ```
 
-### With speech model fallback
+### Choosing the model
 
-`speech_models` is a priority list — if the first model cannot process the audio, the next one is used. The singular `speech_model` field rejects current model names with a 400 (its TypeScript union still lists only the legacy `best`/`nano`/`slam-1`/`universal` values), so use the plural field:
+Set `speech_models` in every request. For the current model and the docs check, see "Current speech models" in `SKILL.md`. `transcript.speech_model_used` reports which model ran. The singular `speech_model` field is legacy (its TypeScript union lists only old values such as `best`/`nano`/`slam-1`/`universal`); don't use it.
+
+AssemblyAI-STT-3.7 covers 32 languages. Only for an app that needs others, add Universal-2, which takes the detected languages 3.7 doesn't support:
 
 ```typescript
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
-  speech_models: ["universal-3-5-pro", "universal-2"],
+  speech_models: ["assemblyai-stt-3-7", "universal-2"],
+  language_detection: true,
 });
 ```
 
@@ -87,6 +93,7 @@ const client = new AssemblyAI({ apiKey: process.env.ASSEMBLYAI_API_KEY! });
 try {
   const transcript = await client.transcripts.transcribe({
     audio: "https://example.com/audio.mp3",
+    speech_models: ["assemblyai-stt-3-7"],
   });
 
   if (transcript.status === "error") {
@@ -107,6 +114,7 @@ try {
 ```typescript
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
+  speech_models: ["assemblyai-stt-3-7"],
   speaker_labels: true,
   speakers_expected: 3, // optional hint
 });
@@ -127,6 +135,7 @@ const client = new AssemblyAI({ apiKey: process.env.ASSEMBLYAI_API_KEY! });
 
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
+  speech_models: ["assemblyai-stt-3-7"],
   redact_pii: true,
   redact_pii_policies: [
     PiiPolicy.PersonName,
@@ -144,13 +153,12 @@ console.log(transcript.text); // PII is redacted in the text
 
 ## 5. Audio Intelligence Features
 
-**Note:** `auto_chapters` and `summarization` are mutually exclusive. You cannot enable both on the same transcription request.
-
 ### Sentiment analysis
 
 ```typescript
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
+  speech_models: ["assemblyai-stt-3-7"],
   sentiment_analysis: true,
 });
 
@@ -164,6 +172,7 @@ for (const result of transcript.sentiment_analysis_results!) {
 ```typescript
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
+  speech_models: ["assemblyai-stt-3-7"],
   entity_detection: true,
 });
 
@@ -172,19 +181,9 @@ for (const entity of transcript.entities!) {
 }
 ```
 
-### Auto chapters
+### Chapters
 
-```typescript
-const transcript = await client.transcripts.transcribe({
-  audio: "https://example.com/audio.mp3",
-  auto_chapters: true,
-});
-
-for (const chapter of transcript.chapters!) {
-  console.log(`[${chapter.start}-${chapter.end}] ${chapter.headline}`);
-  console.log(chapter.summary);
-}
-```
+The top-level `auto_chapters: true` param is **deprecated**. Use Speech Understanding `summarization` (below) instead. It returns ordered topic sections, each with `start`, `end`, a `headline`, and the summary in `text` (`bullets` for the `bullets` type). Read `text` instead of `summary`, and `headline` instead of `gist`, which has no direct equivalent.
 
 ### Summarization
 
@@ -193,6 +192,7 @@ The top-level `summarization: true` param is **deprecated**. Use Speech Understa
 ```typescript
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
+  speech_models: ["assemblyai-stt-3-7"],
   speaker_labels: true,
   speech_understanding: {
     request: {
@@ -215,6 +215,7 @@ for (const chapter of summary?.summary ?? []) {
 ```typescript
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
+  speech_models: ["assemblyai-stt-3-7"],
   content_safety: true,
 });
 
@@ -227,14 +228,14 @@ for (const result of transcript.content_safety_labels!.results!) {
 
 ---
 
-## 6. Prompting with Universal-3.5 Pro
+## 6. Prompting
 
 `prompt` and `keyterms_prompt` are **complementary** — use either or both together. `prompt` is a contextual *description* of the audio (domain → scenario → full detail), **not** formatting/behavioral instructions (those are ignored). `keyterms_prompt` is an explicit list of terms to boost (up to 1,000 for async). Start with neither and add only for vocabulary the model gets wrong.
 
 ```typescript
 const transcript = await client.transcripts.transcribe({
   audio: "https://example.com/audio.mp3",
-  speech_models: ["universal-3-5-pro"],
+  speech_models: ["assemblyai-stt-3-7"],
   prompt: "Cardiology consultation about chest pain symptoms.",
   keyterms_prompt: ["Dr. Smith", "ECG", "hypertension"],
 });
@@ -300,7 +301,7 @@ import { AssemblyAI } from "assemblyai";
 const client = new AssemblyAI({ apiKey: process.env.ASSEMBLYAI_API_KEY! });
 
 const transcriber = client.streaming.transcriber({
-  speechModel: "universal-3-6-pro",
+  speechModel: "assemblyai-stt-3-7-realtime-agent",
   sampleRate: 16_000,
 });
 
@@ -321,7 +322,7 @@ await transcriber.connect();
 // await transcriber.close();
 ```
 
-`speechModel` is a TypeScript union only (no runtime check), and the SDK sends no model when you omit it, so the server default applies (currently `universal-3-6-pro`). Pin it anyway. `"universal-3-6-pro"` type-checks from **4.37.1**.
+Set `speechModel` to `assemblyai-stt-3-7-realtime-agent` for voice agents and most live audio, or `assemblyai-stt-3-7-realtime` for live meetings and notetakers. Both type-check from **4.43.4**; there is no runtime check.
 
 **Mid-stream updates:** `transcriber.updateConfiguration({...})` takes **snake_case** keys (it forwards them as the raw `UpdateConfiguration` message), unlike the camelCase connect params:
 
@@ -366,7 +367,7 @@ console.log(data.choices[0].message.content);
 
 ## 10. Sync STT (Short-Form Audio, ≤120s)
 
-`client.sync` is a `SyncTranscriber` wrapping the Sync STT API — one HTTP round trip, no polling. The model defaults to `universal-3-5-pro`:
+`client.sync` is a `SyncTranscriber` wrapping the Sync STT API — one HTTP round trip, no polling. Set `model: "universal-3-6-pro"`: when it's omitted, the SDK sends `universal-3-5-pro`, which is retired for Sync and routes to `universal-3-6-pro`:
 
 ```typescript
 import { AssemblyAI } from "assemblyai";
@@ -376,6 +377,7 @@ const client = new AssemblyAI({ apiKey: process.env.ASSEMBLYAI_API_KEY! });
 await client.sync.warm(); // optional: pre-establish the connection (idempotent, cheap)
 
 const result = await client.sync.transcribe("/path/to/local/recording.wav", {
+  model: "universal-3-6-pro",
   prompt: "Customer voice message about an online order.",
   keyterms_prompt: ["AssemblyAI"],
   timestamps: true, // opt-in word-level start/end (ms)

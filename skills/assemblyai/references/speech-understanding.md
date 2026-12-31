@@ -18,6 +18,7 @@ Auth header: `Authorization: API_KEY` (no `Bearer` prefix).
 ```json
 {
   "audio_url": "https://example.com/audio.mp3",
+  "speech_models": ["assemblyai-stt-3-7"],
   "speaker_labels": true,
   "speech_understanding": {
     "request": {
@@ -31,7 +32,7 @@ Auth header: `Authorization: API_KEY` (no `Bearer` prefix).
 
 Translates the transcript into one or more target languages.
 
-- **Models:** Universal-3.5 Pro and Universal-2 only. **Regions:** US & EU. Supports 100+ language codes.
+- **Models:** AssemblyAI-STT-3.7 and Universal-2. **Regions:** US & EU. Supports 100+ language codes.
 
 ### Parameters (`speech_understanding.request.translation`)
 
@@ -45,6 +46,7 @@ Translates the transcript into one or more target languages.
 ```json
 {
   "audio_url": "https://example.com/audio.mp3",
+  "speech_models": ["assemblyai-stt-3-7"],
   "speaker_labels": true,
   "speech_understanding": {
     "request": {
@@ -95,6 +97,7 @@ The current docs now lead with `speakers` as the primary form for **both** name 
 ```json
 {
   "audio_url": "https://example.com/audio.mp3",
+  "speech_models": ["assemblyai-stt-3-7"],
   "speaker_labels": true,
   "speech_understanding": {
     "request": {
@@ -112,6 +115,7 @@ The current docs now lead with `speakers` as the primary form for **both** name 
 ```json
 {
   "audio_url": "https://example.com/audio.mp3",
+  "speech_models": ["assemblyai-stt-3-7"],
   "speaker_labels": true,
   "speech_understanding": {
     "request": {
@@ -167,6 +171,7 @@ The format params are **strings (format patterns), not booleans**:
 ```json
 {
   "audio_url": "https://example.com/audio.mp3",
+  "speech_models": ["assemblyai-stt-3-7"],
   "speech_understanding": {
     "request": {
       "custom_formatting": {
@@ -186,7 +191,7 @@ The format params are **strings (format patterns), not booleans**:
 
 ## Summarization
 
-Generates a chaptered summary of the transcript — each chapter has timestamps, a `text` summary, and a `headline`. Replaces the deprecated top-level `summarization`/`auto_chapters` params. **Open beta.** Models: `universal-3-5-pro`, `universal-2`. Regions: US & EU.
+Generates a chaptered summary of the transcript — each chapter has timestamps, a `text` summary, and a `headline`. Replaces the deprecated top-level `summarization`/`auto_chapters` params. **Open beta.** Works with AssemblyAI-STT-3.7. Regions: US & EU.
 
 ### Parameters (`speech_understanding.request.summarization`)
 
@@ -198,6 +203,7 @@ Generates a chaptered summary of the transcript — each chapter has timestamps,
 ```json
 {
   "audio_url": "https://example.com/audio.mp3",
+  "speech_models": ["assemblyai-stt-3-7"],
   "speech_understanding": {
     "request": {
       "summarization": { "summary_type": "paragraph", "effort": "low" }
@@ -230,7 +236,7 @@ Generates a chaptered summary of the transcript — each chapter has timestamps,
 
 ## Action Items
 
-Extracts action items from the transcript, each with the source `quote` and a `timestamp`. **Open beta.** Models: `universal-3-5-pro`, `universal-2`. Regions: US & EU.
+Extracts action items from the transcript, each with the source `quote` and a `timestamp`. **Open beta.** Works with AssemblyAI-STT-3.7. Regions: US & EU.
 
 ### Parameters (`speech_understanding.request.action_items`)
 
@@ -244,6 +250,7 @@ Pass an empty object (`"action_items": {}`) to use defaults.
 ```json
 {
   "audio_url": "https://example.com/audio.mp3",
+  "speech_models": ["assemblyai-stt-3-7"],
   "speech_understanding": {
     "request": {
       "action_items": { "include_decisions": true }
