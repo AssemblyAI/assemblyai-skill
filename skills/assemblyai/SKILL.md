@@ -25,10 +25,12 @@ Which features you can use depends on the model. An older SDK or plugin may also
 
 **Check the live docs before you write a model name.** This copy of the skill can be out of date. Read [model versions and deprecations](https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations), plus the model selection page for [pre-recorded](https://www.assemblyai.com/docs/pre-recorded-audio/select-the-speech-model) or [streaming](https://www.assemblyai.com/docs/streaming/select-the-speech-model). If they recommend a newer model than this table, use theirs. If you can't reach the docs, use the table and tell the developer which date it's from. Never use a name from memory: `universal-3-5-pro`, `universal-3-pro`, `u3-rt-pro`, `universal-streaming-english`, `best`, `nano` and `slam-1` are all outdated.
 
-**Float or pin.** Turn-detection defaults come with the model, so tuned values only fit the model they were tested on.
+**Model names are exact.** There is no `latest` or similar value. An app stays on the model its code names until someone changes the code, or until that model is retired and its requests go to the replacement. If the developer asks for "the latest model", do the docs check above and write the exact name. Don't leave the model out to get the newest one: the request then runs on whatever the account or plugin defaults to.
 
-- **Float by default:** name the current model and leave turn-detection settings at their defaults, so they move with the model when its name is updated. Choosing a `mode` preset is fine.
-- **Pin when tuning:** if you set turn-detection values yourself (`min_turn_silence`, `max_turn_silence`, `vad_threshold`, `interruption_delay`), keep the model name and those values in the same block, with a comment saying they belong together. Retest the values before changing the model.
+**Keep turn-detection settings with the model:**
+
+- By default, leave turn-detection settings at the model's defaults, so a later model change needs only the new name. Choosing a `mode` preset is fine.
+- If you set values yourself (`min_turn_silence`, `max_turn_silence`, `vad_threshold`, `interruption_delay`), keep them beside the model name, with a comment saying they belong together. Retest them before changing the model.
 
 **When to use something else:**
 
@@ -124,7 +126,7 @@ On `POST /v2/transcript`, name the model in `speech_models`: when it's omitted, 
 |----------|--------|-----------|-------|
 | `assemblyai-stt-3-7-realtime-agent` | **GA, recommended** (API default) | 32 | Most accurate model for voice agents: keyterms, context carryover, Voice Focus, native code-switching |
 | `assemblyai-stt-3-7-realtime` | **GA, recommended** | 32 | For notetakers and ambient transcription: realtime speaker labels, keyterms, context carryover |
-| `universal-3-6-pro` | GA, not the default | 32 | Previous flagship, still fully supported. Keep it only for integrations deliberately pinned to it |
+| `universal-3-6-pro` | GA, not the default | 32 | Previous flagship, still fully supported. Keep it only for integrations that use it deliberately |
 | `universal-3-5-pro` | **Deprecated**, retires **Feb 1, 2027** | 19 | Replacement: `assemblyai-stt-3-7-realtime-agent` |
 | `universal-streaming-english` | **Deprecated**, retires **Feb 1, 2027** | 1 | Replacement: `assemblyai-stt-3-7-realtime` |
 | `universal-streaming-multilingual` | **Deprecated**, retires **Feb 1, 2027** | 6 | Replacement: `assemblyai-stt-3-7-realtime` |
@@ -343,7 +345,7 @@ See `references/voice-agents.md` for setup code, and start from the reference ag
 | Passing `model`, `timestamps`, `conversation_context`, `speaker_labels`, or `redact_pii` in Dictation `config` | Unknown fields → `400`. Dictation's config is exactly `sample_rate`, `channels`, `language_codes`, `stt_prompt`, `keyterms_prompt`, `llm_instruction` |
 | `aai.DictationTranscriber` / `client.dictation` on an older SDK | Only in Python ≥1.5.2 / Node ≥4.40.0 (Sept 11, 2026) — install the latest. Verify the installed version; otherwise use raw HTTP |
 | Hardcoding v2 streaming URL | v3 (`/v3/ws`) is current; v2 still works but is legacy |
-| Leaving the speech model out, or naming one from memory | Name the current model from [Current speech models](#current-speech-models), after checking the live docs. Left out, the request runs on whatever the account or plugin defaults to |
+| Leaving the speech model out, naming one from memory, or using `latest` | `latest` isn't a model name, and the pre-recorded API rejects unsupported names with a `400`. Name the current model from [Current speech models](#current-speech-models), after checking the live docs. Left out, the request runs on whatever the account or plugin defaults to |
 | `universal-3-5-pro`, `universal-3-pro`, `universal-streaming-english`/`-multilingual` in new code | **Deprecated.** Pre-recorded 3.5 Pro and 3 Pro are replaced by `assemblyai-stt-3-7` (tentative retirement **Mar 1, 2027** and **Feb 1, 2027**); streaming 3.5 Pro and Universal-Streaming retire **Feb 1, 2027**. In an app that's already running, tell the developer and change it only if they agree |
 | `speech_model=u3-rt-pro` for streaming | **Retired**; requests route to `universal-3-6-pro`. Use `assemblyai-stt-3-7-realtime-agent` in new code |
 | `speech_model="universal-3-6"` | Not a documented model, even though both SDK enums list it |

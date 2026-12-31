@@ -17,7 +17,7 @@ Optional header `AssemblyAI-Version` pins the API version (defaults to the lates
 
 ### Connection Query Parameters
 
-**Set `speech_model` explicitly.** Use `assemblyai-stt-3-7-realtime-agent` for voice agents and most live audio, or `assemblyai-stt-3-7-realtime` for live meetings, notetakers and captions with speaker labels, after the docs check in `SKILL.md` ("Current speech models"). Unrecognized or misspelled query params are **ignored, not rejected**, so check that `Begin.configuration.model` is the model you asked for. If you also set turn-detection values, follow the float or pin rule there.
+**Set `speech_model` explicitly.** Use `assemblyai-stt-3-7-realtime-agent` for voice agents and most live audio, or `assemblyai-stt-3-7-realtime` for live meetings, notetakers and captions with speaker labels, after the docs check in `SKILL.md` ("Current speech models"). Unrecognized or misspelled query params are **ignored, not rejected**, so check that `Begin.configuration.model` is the model you asked for. If you also set turn-detection values, keep them beside the model name, with a comment saying they belong together.
 
 Parameters below marked **U3.6/3.5 Pro** were documented for `universal-3-6-pro` and `universal-3-5-pro`. The docs group the AssemblyAI-STT-3.7 realtime models with `universal-3-6-pro` for these parameters, but some defaults differ on 3.7 (for example `interruption_delay` defaults to `0` in every `mode` on `assemblyai-stt-3-7-realtime-agent`). Check https://www.assemblyai.com/docs/streaming/turn-detection before relying on an exact default.
 
@@ -111,7 +111,7 @@ For new code, use one of the two AssemblyAI-STT-3.7 models. The others are liste
 
 - Universal-3.6 Pro Streaming. GA and fully supported, but no longer the default
 - 32 languages, prompting, context carryover, voice focus, diarization
-- Keep it only for integrations deliberately pinned to it
+- Keep it only for integrations that use it deliberately
 
 ### universal-3-5-pro (deprecated)
 
