@@ -22,6 +22,7 @@ Recent additions worth knowing about, newest first:
 | 4.41.7 | Typed Speech Understanding `summarization` request and response in the transcript config |
 | 4.41.6 | Dictation `rewrite_mode` (`"fast"` / `"smart"`) in the dictation config |
 | 4.41.5 | `speakerLabelsRevisionIntervalMs` streaming param (mid-session `speakerRevision` events; server clamps non-zero values to 120000–300000ms of audio) |
+| 4.41.2 | Opt-in `acknowledgeSilence` streaming param: a `silence` event (`start_ms`, `end_ms`) about once per second while no speech is transcribed. The SDK types say it requires a U3 Pro streaming model. Ranges can overlap audio already reported as speech, so trim them with a running maximum |
 | 4.41.1 | Dictation/sync config caps raised to match the service (`stt_prompt` 6000, keyterms 100 / 8000, `llm_instruction` 2048) |
 | 4.40.0 | **`client.dictation`** for the Dictation API (§11); `client.sync.transcribeLive()` / `openLive()` streaming upload; no-speech fallback options for transcripts |
 | 4.38.0 | `client.llmGateway` (`chatCompletions()`, `listModels()`, `understanding()`), `llmGatewayBaseUrl` option, `LlmGatewayError` |
@@ -420,7 +421,7 @@ console.log(result.final_text); // llm_response ?? text (derived by the SDK)
 - `openLive(config?, options?)` is the **push-style** counterpart for callback-driven sources — returns a `DictationLiveSession`: `session.write(chunk)` (never blocks), `session.close()` ends the audio, `await session.result()` resolves the `DictationResponse`, `session.abort()` drops the request.
 - **Raw PCM** needs `sample_rate` **and** `channels` in the config (setting either marks the audio as PCM and both become required); leave both unset for WAV. The SDK's endpoint rejects compressed formats with `415`; post those to `/v1/transcribe` over HTTP (see `references/dictation.md`).
 - `DictationConfig` is exactly `{ sample_rate, channels, language_codes, stt_prompt, keyterms_prompt, llm_instruction, rewrite_mode }` (the SDK drops the API's `llm` field, so send that over HTTP) — **no** `model`, `prompt`, `timestamps`, or `conversation_context` (those are `client.sync`). Caps are validated client-side; keyterms are trimmed and empties dropped.
-- `DictationResponse`: `text`, `words[{text, confidence}]` (no timestamps), `confidence`, `llm_response`, `llm_error`, `audio_duration_ms`, `session_id`, `request_time_ms`, `sync_time_ms`, plus the SDK-derived `final_text`. Never treat a non-null `llm_error` as a failed request.
+- `DictationResponse`: `text`, `words[{text, confidence}]` (no timestamps), `confidence`, `llm_response`, `llm_error`, `audio_duration_ms`, `session_id`, `request_time_ms`, `sync_time_ms`, plus the SDK-derived `final_text`. The API also returns `auth_time_ms`; it's there at runtime but missing from the type (as of 4.45.0), so read it with a cast: `(result as any).auth_time_ms`. Never treat a non-null `llm_error` as a failed request.
 - Failures throw `DictationError` (`.status`, `.errorCode`, `.retryAfter`). Auth, rate-limit, size and capacity errors can surface **mid-upload**.
 
 ```typescript
