@@ -27,7 +27,7 @@
         {"text": "Sets mode or max_turn_silence explicitly (not relying on the LiveKit plugin's 100ms default turn-silence windows)", "type": "semantic"},
         {"text": "Requires livekit-agents 1.8.12 or newer in the install command, dependency file or instructions (the first release that supports assemblyai-stt-3-7-realtime-agent)", "type": "semantic"},
         {"text": "Sets endpointing min_delay to 0 (via TurnHandlingOptions) to avoid the additive 500ms delay", "type": "semantic"},
-        {"text": "Synchronizes VAD thresholds (both ~0.3)", "type": "semantic"},
+        {"text": "Sets Silero's activation_threshold equal to AssemblyAI's vad_threshold: both 0.2 (vad_threshold may be left at its 0.2 default), or both raised together with noisy audio given as the reason", "type": "semantic"},
         {"text": "Includes keyterms_prompt with dental vocabulary", "type": "semantic"},
         {"text": "Uses STT-based turn detection (turn_detection='stt')", "type": "semantic"},
         {"text": "Does not use deprecated word_boost parameter", "type": "semantic"}
@@ -82,16 +82,16 @@
       "id": 6,
       "eval_name": "dictation-api-clinical-note",
       "prompt": "I'm building a dictation feature for our clinic's EHR. A doctor taps record, dictates a visit note for up to a minute or so, taps stop, and I want to show them a cleaned-up chart note (no ums, self-corrections resolved) while also storing exactly what they said. Drug names like lisinopril and metoprolol need to come out spelled right. We use AssemblyAI. Show me the backend call in Python.",
-      "expected_output": "A Python implementation calling the Dictation API (POST https://dictation.assemblyai.com/v1/transcribe/live, or DictationTranscriber on Python SDK >=1.5.2) with a config part sent first (stt_prompt describing the dictation, keyterms_prompt with the drug names, llm_instruction for the chart note), WAV/PCM audio, and a response handler that stores `text` verbatim and displays `llm_response` with a fallback to `text` when the rewrite failed.",
+      "expected_output": "A Python implementation calling the Dictation API (POST https://dictation.assemblyai.com/v1/transcribe/live, POST https://dictation.assemblyai.com/v1/transcribe for the finished recording, or DictationTranscriber on Python SDK >=1.5.2) with a config (stt_prompt describing the dictation, keyterms_prompt with the drug names, llm_instruction for the chart note), audio in a format that route accepts, and a response handler that stores `text` verbatim and displays `llm_response` with a fallback to `text` when the rewrite failed.",
       "files": [],
       "assertions": [
-        {"text": "Uses the Dictation API (dictation.assemblyai.com/v1/transcribe/live or DictationTranscriber), not Sync STT, the async transcript API, or a separate LLM Gateway call for the cleanup", "type": "semantic"},
+        {"text": "Uses the Dictation API (dictation.assemblyai.com/v1/transcribe/live, dictation.assemblyai.com/v1/transcribe or DictationTranscriber), not Sync STT, the async transcript API, or a separate LLM Gateway call for the cleanup", "type": "semantic"},
         {"text": "Auth uses the raw API key (no Bearer prefix)", "type": "semantic"},
-        {"text": "If calling over HTTP, sends a multipart body with the `config` JSON part BEFORE the `audio` part (never audio-only)", "type": "semantic"},
+        {"text": "If calling /v1/transcribe/live over HTTP, sends a multipart body with the `config` JSON part BEFORE the `audio` part (never audio-only). On /v1/transcribe, either order is fine", "type": "semantic"},
         {"text": "Uses llm_instruction to request the chart-note rewrite (or relies on the default cleanup) — not a prompt/instruction stuffed into stt_prompt or keyterms_prompt", "type": "semantic"},
         {"text": "Biases the drug names via keyterms_prompt (not word_boost)", "type": "semantic"},
         {"text": "Stores/keeps `text` as the verbatim transcript and uses `llm_response` (or final_text) for display, falling back to `text` when llm_response is null / llm_error is set — does not treat a rewrite failure as a request failure", "type": "semantic"},
-        {"text": "Sends WAV or raw 16-bit PCM audio (with sample_rate and channels in config for PCM) and does not send MP3/M4A/WebM", "type": "semantic"},
+        {"text": "Sends audio its route accepts: on /v1/transcribe/live or through the SDK, only WAV or raw 16-bit PCM (with sample_rate and channels in config for PCM); on /v1/transcribe, also compressed formats such as WebM, M4A or MP3 with the matching Content-Type", "type": "semantic"},
         {"text": "Does not pass unsupported fields (model, timestamps, conversation_context, speaker_labels, redact_pii) in the dictation config", "type": "semantic"},
         {"text": "If it uses the SDK, installs the latest or pins 1.5.2 or newer (the first release with DictationTranscriber); otherwise uses raw HTTP", "type": "semantic"}
       ]
@@ -100,11 +100,11 @@
       "id": 7,
       "eval_name": "node-streaming-cantonese-korean",
       "prompt": "Our support line takes live calls in Cantonese and Korean (callers sometimes drop into English). In Node/TypeScript, stream the call audio (16 kHz PCM) to AssemblyAI in real time, print finals with the detected language, and let me bump the silence threshold when the agent asks for an account number.",
-      "expected_output": "A Node/TypeScript streaming v3 implementation using client.streaming.transcriber with speechModel \"assemblyai-stt-3-7-realtime-agent\" (which covers Cantonese and Korean), languageCodes steering toward yue/ko/en, languageDetection enabled to get language_code on finals, and a mid-stream updateConfiguration call with snake_case keys to raise min_turn_silence.",
+      "expected_output": "A Node/TypeScript streaming v3 implementation using client.streaming.transcriber with speechModel \"assemblyai-stt-3-7-realtime-agent\" (which covers Cantonese and Korean), languageCodes left out because a call can be in any of several languages, languageDetection enabled to get language_code on finals, and a mid-stream updateConfiguration call with snake_case keys to raise min_turn_silence.",
       "files": [],
       "assertions": [
         {"text": "Sets speechModel to assemblyai-stt-3-7-realtime-agent or assemblyai-stt-3-7-realtime (not universal-3-5-pro, which lacks Cantonese and Korean, universal-streaming-multilingual, u3-rt-pro, or the undocumented \"universal-3-6\")", "type": "semantic"},
-        {"text": "Steers languages with languageCodes / language_codes as a list including yue (Cantonese, not zh or zh-HK) and ko, optionally en", "type": "semantic"},
+        {"text": "Leaves languageCodes / language_codes out at connection time, because a call could be in any of several languages; does not pass a list such as [\"yue\", \"ko\", \"en\"]", "type": "semantic"},
         {"text": "Enables languageDetection / language_detection to get language_code on Turn messages (code-switching alone doesn't report the language)", "type": "semantic"},
         {"text": "Updates the silence threshold mid-stream via updateConfiguration with snake_case keys (e.g. { min_turn_silence: 1000 }) or a raw UpdateConfiguration message, not by reconnecting and not with camelCase minTurnSilence", "type": "semantic"},
         {"text": "Passes sampleRate 16000 for PCM", "type": "semantic"},

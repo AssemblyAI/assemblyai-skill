@@ -405,17 +405,17 @@ Routes are versioned as of July 2026 — the unprefixed `/transcribe` still work
 
 | Part | Content-Type | Notes |
 |------|-------------|-------|
-| `audio` | `audio/wav` or `audio/pcm` | **Required.** Raw audio bytes. For raw PCM use S16LE little-endian. |
-| `config` | `application/json` | Optional config object (below). |
+| `audio` | `audio/wav` or `audio/pcm`; on `/v1/transcribe` also `audio/aac`, `audio/mpeg` (MP3), `audio/mp4` (M4A), `audio/ogg` (Ogg/Opus), `audio/flac` or `audio/webm` | **Required.** Raw audio bytes. For raw PCM use S16LE little-endian. |
+| `config` | `application/json` | Config object (below). Optional on `/v1/transcribe`. On `/v1/transcribe/live`, required and sent before `audio`; `{}` for no options. |
 
 `config` fields:
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `prompt` | string | Contextual *description* of the audio (domain/scenario/details), prepended to the model's built-in transcription prompt. Max **4096** chars. Default applied when omitted. Like the async/streaming `prompt`, it carries context — not formatting/behavioral instructions. |
-| `keyterms_prompt` | string[] | Keyterms that bias the decoder. Max **2048** chars total across all terms. **Renamed from `word_boost` in July 2026** — the aliases `word_boost` and `keyterms` are still accepted. |
+| `prompt` | string | Contextual *description* of the audio (domain/scenario/details), prepended to the model's built-in transcription prompt. Max **6000** chars. Default applied when omitted. Like the async/streaming `prompt`, it carries context — not formatting/behavioral instructions. |
+| `keyterms_prompt` | string[] | Keyterms that bias the decoder. Max **100 terms** and **8000** chars total. **Renamed from `word_boost` in July 2026** — the aliases `word_boost` and `keyterms` are still accepted. |
 | `conversation_context` | string \| string[] | Prior turns from the same conversation in chronological order (oldest first, most recent last). Supplies the preceding dialogue as context for greater continuity across a multi-turn conversation (e.g. a user talking with a voice agent). A single string is treated as one turn. Oldest turns dropped first when over the context-window limit. |
-| `language_codes` | string[] \| string | Language(s) of the audio as ISO 639-1 codes (singular `language_code` also accepted). Steers the default transcription prompt toward the named language(s). **Ignored when a custom `prompt` is set.** Default `en`. One of: en, es, de, fr, it, pt, tr, nl, sv, no, da, fi, hi, vi, ar, he, ja, ur, zh. |
+| `language_codes` | string[] \| string | Language(s) of the audio as ISO 639-1 codes (singular `language_code` also accepted). Steers the default transcription prompt toward the named language(s). Applies alongside a custom `prompt`. No steering when omitted. One of: en, es, de, fr, it, pt, tr, nl, sv, no, da, fi, hi, vi, ar, he, ja, ur, zh, ko, ca, gl, ru, ro, et, fa, yue, af, mr, zu, xh, nn, en_au, en_uk. |
 | `timestamps` | boolean | Default `false`. Opt-in per-word `start`/`end` (integer ms) via forced alignment. Works for all request languages; timestamps are **omitted** (never estimated) if the aligner is unavailable. |
 | `sample_rate` | integer | Required for `audio/pcm`. One of 8000, 16000, 22050, 24000, 32000, 44100, 48000. WAV reads it from the header. |
 | `channels` | integer | Required for `audio/pcm`. `1` or `2` (stereo down-mixed to mono internally). |
@@ -445,29 +445,29 @@ Word `start` / `end` (integer **milliseconds** — same field names as the async
 |------------|-------|
 | Duration | 80ms – 20 minutes on `/v1/transcribe`; at most 120s on `/v1/transcribe/live` |
 | Max file size | 256 MB |
-| Sample width | 16-bit only |
-| Channels | Mono or stereo (stereo down-mixed) |
-| Sample rates | 8000, 16000, 22050, 24000, 32000, 44100, 48000 Hz |
-| Formats | WAV (`audio/wav`) or raw PCM S16LE (`audio/pcm`) |
+| Sample width (WAV and PCM) | 16-bit only |
+| Channels (WAV and PCM) | Mono or stereo (stereo down-mixed) |
+| Sample rates (WAV and PCM) | 8000, 16000, 22050, 24000, 32000, 44100, 48000 Hz |
+| Formats | `/v1/transcribe`: WAV, raw PCM S16LE, AAC, MP3, M4A, Ogg/Opus, FLAC or WebM. `/v1/transcribe/live`: WAV or raw PCM only |
 
-The Python and Node SDKs send every request, `transcribe()` included, to `/v1/transcribe/live`, so their limit is 120s. For a longer clip, post it to `/v1/transcribe` over HTTP.
+The Python and Node SDKs send every request, `transcribe()` included, to `/v1/transcribe/live`, so their limit is 120s of WAV or PCM. For a longer or compressed clip, post it to `/v1/transcribe` over HTTP.
 
 ### Error Codes
 
-Errors return JSON with either `error_code` + `message` (audio/capacity/inference) or `detail` (auth/rate-limit).
+Every error is `application/problem+json`: `{"status": 413, "title": "Audio Too Large", "detail": "..."}`. Branch on `title`. The SDKs raise `SyncTranscriptError` with the title in snake case as the code (`error_code` in Python, `errorCode` in Node), such as `audio_too_large`.
 
-| HTTP | `error_code` | Cause |
-|------|-------------|-------|
-| 400 | `bad_audio` | Malformed WAV, misaligned PCM, or missing `sample_rate`/`channels` for PCM |
-| 400 | `audio_too_short` | Audio below 80ms |
-| 400 | `bad_request` | Missing `audio` part, invalid config JSON, or field limits exceeded |
-| 401 | — | Missing or invalid API key |
-| 413 | `audio_too_large` | Duration > 20 minutes on `/v1/transcribe` or > 120s on `/v1/transcribe/live`, or file > 256 MB |
-| 415 | `unsupported_media_type` | Unsupported format, non-16-bit audio, or unsupported sample rate |
-| 429 | — | Rate limit exceeded — retry after `Retry-After` header |
-| 503 | `capacity_exceeded` / `service_unavailable` | At concurrency cap, or model cold-starting — retry after `Retry-After` |
-| 504 | `inference_timeout` | Exceeded the per-request deadline: **30s** on `/v1/transcribe`, 300s on `/v1/transcribe/live` |
-| 500 | `inference_error` | Internal model error |
+| HTTP | `title` | Cause |
+|------|---------|-------|
+| 400 | `Bad Audio` | Malformed WAV, misaligned PCM, or missing `sample_rate`/`channels` for PCM |
+| 400 | `Audio Too Short` | Audio below 80ms on `/v1/transcribe` |
+| 400 | `Bad Request` | Missing `audio` part, invalid config JSON, or field limits exceeded |
+| 401 | `Unauthorized` | Missing or invalid API key |
+| 413 | `Audio Too Large` | Duration > 20 minutes on `/v1/transcribe` or > 120s on `/v1/transcribe/live`, or file > 256 MB |
+| 415 | `Unsupported Media Type` | Unsupported format, non-16-bit audio, or unsupported sample rate |
+| 429 | `Too Many Requests` | Rate limit exceeded — retry after `Retry-After` header |
+| 503 | `Capacity Exceeded` / `Service Unavailable` | At concurrency cap, or model cold-starting — retry after `Retry-After` |
+| 504 | `Inference Timeout` | Exceeded the per-request deadline: **30s** on `/v1/transcribe`, 300s on `/v1/transcribe/live` |
+| 500 | `Inference Error` | Internal model error |
 
 ### Example
 
@@ -483,19 +483,25 @@ When to use: short pre-recorded clips needing an immediate response (voice messa
 
 ## 17. Dictation API (Short-Form Dictation, Transcript + Rewrite)
 
-A **separate service** from Sync STT (§16) with its own hostname and request shape: one spoken utterance (≤120s) in, the **verbatim transcript plus an LLM-rewritten, send-ready version** out, in a single request/response. Cleanup runs by default (filler removed, self-corrections resolved, punctuation/capitalization applied); `llm_instruction` asks for a different shape. Runs on Universal-3.5 Pro, 32 languages. Full guidance in `references/dictation.md`.
+A **separate service** from Sync STT (§16) with its own hostname and request shape: spoken audio in, the **verbatim transcript plus an LLM-rewritten, send-ready version** out, in a single request/response. Cleanup runs by default (filler removed, self-corrections resolved, punctuation/capitalization applied); `llm_instruction` asks for a different shape. Runs on Universal-3.6 Pro, 32 languages. Full guidance in `references/dictation.md`.
 
 ### Endpoint
 
 ```
 POST https://dictation.assemblyai.com/v1/transcribe/live
+POST https://dictation.assemblyai.com/v1/transcribe
 ```
+
+- `/v1/transcribe/live` (`/live` below) takes audio while it is still being recorded. The SDKs always use it.
+- `/v1/transcribe` takes a finished recording, over HTTP only. Use it for compressed audio or anything longer than 120s. Same `config` fields and response.
+
+Hosts:
 
 - `dictation.assemblyai.com` — global default (routes to nearest US or EU region)
 - `dictation.us.assemblyai.com` — US residency (us-east-1, us-east-2, us-west-1, us-west-2)
 - `dictation.eu.assemblyai.com` — EU residency (eu-central-1, eu-north-1, eu-south-1, eu-south-2, eu-west-1, eu-west-3)
 
-`/v1` only — there is no unversioned alias. `/v1/transcribe/stream` is the path it shipped under and still works. No URL ingestion, no upload step, no job ID, no polling.
+`/v1/transcribe/stream` is the path `/v1/transcribe/live` shipped under and still works. No URL ingestion, no upload step, no job ID, no polling.
 
 **Pre-warming:** `GET https://dictation.assemblyai.com/warm` (unauthenticated; `/v1/warm` also works — the SDKs use it) returns `200 {"warm":"toasty"}` and leaves a connection in your client's pool. Per host, per client, shortly before the request.
 
@@ -511,8 +517,8 @@ No model header — unlike Sync STT there is no `X-AAI-Model`.
 
 | Part | Content-Type | Notes |
 |------|-------------|-------|
-| `config` | `application/json` | **Required, must be the first part.** JSON object; `{}` for defaults (including the default rewrite). The server starts transcribing as audio arrives and cannot start without it — audio-first or no config → `400`. |
-| `audio` | `audio/wav` or `audio/pcm` | **Required.** ≤120s, 16-bit. May be uploaded in chunks as captured. Compressed formats (MP3, M4A, FLAC, OGG, WebM) → `415`. |
+| `config` | `application/json` | JSON object; `{}` for defaults (including the default rewrite). **On `/v1/transcribe/live`, required and must be the first part**: the server starts transcribing as audio arrives and cannot start without it — audio-first or no config → `400`. On `/v1/transcribe`, optional and in either order. |
+| `audio` | `audio/wav` or `audio/pcm`; on `/v1/transcribe` also `audio/aac`, `audio/mpeg` (MP3), `audio/mp4` (M4A), `audio/ogg` (Ogg/Opus), `audio/flac` or `audio/webm` | **Required.** On `/v1/transcribe/live`, may be uploaded in chunks as captured; compressed formats → `415`. |
 
 `config` fields — **exactly these**; an unknown field is rejected with `400`, not ignored:
 
@@ -520,10 +526,12 @@ No model header — unlike Sync STT there is no `X-AAI-Model`.
 |-------|------|-------|
 | `sample_rate` | integer | Hz (e.g. `16000`). **Required for `audio/pcm`**, ignored for WAV. |
 | `channels` | integer | **Required for `audio/pcm`**, ignored for WAV. |
-| `language_codes` | string[] | Always a list. Default `["en"]`. 32 codes: en, es, de, fr, it, pt, tr, nl, sv, no, da, fi, hi, vi, ar, he, ja, ur, zh, ko, ca, gl, ru, ro, et, fa, yue, af, mr, zu, xh, nn. Other → `400` (the `detail` lists the set). |
+| `language_codes` | string[] | Always a list. No steering when omitted. 32 codes: en, es, de, fr, it, pt, tr, nl, sv, no, da, fi, hi, vi, ar, he, ja, ur, zh, ko, ca, gl, ru, ro, et, fa, yue, af, mr, zu, xh, nn. Other → `400` (the `detail` lists the set). |
 | `stt_prompt` | string | ≤**6000** chars. Contextual *description* of the audio, prepended to the built-in transcription prompt. Alias `prompt`; sending both → `400`. |
 | `keyterms_prompt` | string[] | ≤**100 terms / 8000 chars** total. Exact strings to bias toward. Aliases `keyterms` / `word_boost` accepted — send only one of the three or `400`. |
 | `llm_instruction` | string \| null | ≤**2048** chars. Plain-English rewrite task; **replaces** the default cleanup. Omit or `null` to keep the default. Describe only the transformation — output-format / "don't answer the text" / "leave clean input alone" rules are enforced server-side. |
+| `rewrite_mode` | string | `"smart"` (default) or `"fast"` (lighter cleanup, lowest latency). |
+| `llm` | object | Your own LLM Gateway chat completions request for the rewrite, instead of `llm_instruction`; sending both → `400`. See `references/dictation.md`. |
 
 There is **no** `model`, `timestamps`, `conversation_context`, `speaker_labels`, or `redact_pii`.
 
@@ -546,33 +554,35 @@ There is **no** `model`, `timestamps`, `conversation_context`, `speaker_labels`,
 
 - `text` is **always the verbatim transcript**, never touched by the LLM; the rewrite is in `llm_response`.
 - `words[]` carries `text` + `confidence` only — **no `start`/`end`** (Dictation has no `timestamps` option).
-- **The rewrite is best-effort.** On failure the call is still `200` with `llm_response: null` and `llm_error: "timeout"` (5s internal deadline) or `"error"`. Fall back to `text`; never treat non-null `llm_error` as a failed request. SDKs derive `final_text` = `llm_response ?? text`.
+- **The rewrite is best-effort.** On failure the call is still `200` with `llm_response: null` and `llm_error` saying why (`"timeout"`, `"error"`, `"truncated"` and others; full list in `references/dictation.md`). Fall back to `text`; never treat non-null `llm_error` as a failed request. SDKs derive `final_text` = `llm_response ?? text`.
 - `sync_time_ms` and `auth_time_ms` are portions of `request_time_ms`. Include `session_id` in support requests.
 
 ### Audio Requirements
 
-| Constraint | Value |
-|------------|-------|
-| Max duration | 120 s |
-| Sample width | 16-bit only |
-| Formats | WAV (`audio/wav`) or raw PCM S16LE (`audio/pcm`) — compressed formats rejected (`415`) |
+| Constraint | `/v1/transcribe/live` (HTTP and SDKs) | `/v1/transcribe` (HTTP) |
+|------------|-------|-------|
+| Duration | ≤120 s | 80 ms – 20 minutes |
+| Max size | 256 MB | 256 MB |
+| Sample width (WAV and PCM) | 16-bit only | 16-bit only |
+| Formats | WAV or raw PCM S16LE; compressed formats rejected (`415`) | WAV, raw PCM S16LE, AAC, MP3, M4A, Ogg/Opus, FLAC or WebM |
 
 ### Error Codes
 
-Two body shapes: `{status, title, detail}` for most errors, `{error, error_code}` (in practice `error_code: "bad_request"`) only for failures while parsing the request itself. Read `detail`, fall back to `error`.
+Two body shapes: `{status, title, detail}` and `{error, error_code}`. Read `detail`, fall back to `error`.
 
 | HTTP | Shape | Cause |
 |------|-------|-------|
-| 400 | `error`/`error_code` | Missing/empty `audio`; missing `config` or `config` after `audio`; `config` not valid JSON; body not multipart |
-| 400 | `status`/`title`/`detail` | Valid JSON `config` that fails validation: unknown field, over a length cap, unsupported language code, both `stt_prompt` and `prompt` |
+| 400 | `error`/`error_code` | Missing/empty `audio`; on `/live`, missing `config` or `config` after `audio`; `config` not valid JSON; body not multipart; a Dictation-specific field such as `stt_prompt` fails validation |
+| 400 | `status`/`title`/`detail` | A transcription field in `config` fails validation: unknown field, value out of range, over a length cap, unsupported language code. On `/v1/transcribe`, also audio under 80 ms or that can't be decoded |
 | 401 | `status`/`title`/`detail` | Missing `Authorization` header or invalid key |
-| 413 | `status`/`title`/`detail` | Audio exceeded the size cap (can arrive **mid-upload** on a chunked request) |
-| 415 | `status`/`title`/`detail` | `audio` part not `audio/wav` / `audio/pcm` |
+| 413 | `error`/`error_code` | `/live`: audio passed 120s or the size cap (`audio_too_large`; can arrive **mid-upload**). Send the whole recording to `/v1/transcribe` |
+| 413 | `status`/`title`/`detail` | `/v1/transcribe`: audio longer than 20 minutes |
+| 415 | `status`/`title`/`detail` | Format not accepted: on `/live`, anything but `audio/wav` / `audio/pcm` |
 | 429 | `status`/`title`/`detail` | Rate limited — back off, honor `Retry-After` |
-| 502 / 504 | `status`/`title`/`detail` | Transcription upstream unavailable / timed out — retry once, then surface |
-| 503 | `status`/`title`/`detail` | At capacity — back off, honor `Retry-After` |
+| 502 / 504 | `error`/`error_code` | Transcription upstream unavailable (`upstream_error`) / timed out (`upstream_timeout`) — retry once, then surface |
+| 503 | `error`/`error_code` | At capacity (`capacity_exceeded`) — back off; `/live` sends no `Retry-After` |
 
-Set the client timeout to 90s. A chunked body cannot be replayed — keep the audio in memory to retry.
+On `/v1/transcribe`, 503 and 504 can also use the `status`/`title`/`detail` shape. Set the client timeout to 90s. A chunked body cannot be replayed — keep the audio in memory to retry.
 
 ### Example
 
