@@ -27,6 +27,8 @@ Which features you can use depends on the model. An older SDK or plugin may also
 
 **Model names are exact.** An app stays on the model its code names until someone changes the code, or until that model is retired and its requests go to the replacement. If the developer asks for "the latest model", do the docs check above and write the exact name. Don't leave the model out to get the newest one: the request then runs on whatever the account or plugin defaults to.
 
+**Date the model in new apps.** In a new app, put one comment where the model is set, in the language's comment syntax: `# Current as of <date>. Newer models: https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations`. `<date>` is the day you checked the docs or, if you couldn't reach them, the "As of" date above. Write it once per app, not in every file, and skip it where comments aren't possible (JSON) or in an existing app whose model you aren't changing.
+
 **Keep turn-detection settings with the model:**
 
 - By default, leave turn-detection settings at the model's defaults, so a later model change needs only the new name. Choosing a `mode` preset is fine.

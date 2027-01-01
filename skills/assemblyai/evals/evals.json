@@ -12,6 +12,7 @@
         {"text": "Produces the summary via Speech Understanding (speech_understanding.request.summarization) or the LLM Gateway — not the deprecated top-level summarization/auto_chapters params and not LeMUR", "type": "semantic"},
         {"text": "Checks transcript.status for errors", "type": "semantic"},
         {"text": "Uses SDK (not raw API)", "type": "semantic"},
+        {"text": "Puts one comment where the model is set, saying it is current as of a date and linking https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations for newer models; does not repeat it elsewhere in the code", "type": "semantic"},
         {"text": "Sets speech_models to [\"assemblyai-stt-3-7\"], without universal-2 or an older model", "type": "semantic"}
       ]
     },
@@ -23,6 +24,7 @@
       "files": [],
       "assertions": [
         {"text": "Names assemblyai-stt-3-7-realtime-agent as model in assemblyai.STT (or assemblyai/assemblyai-stt-3-7-realtime-agent with LiveKit Inference), and no older model", "type": "semantic"},
+        {"text": "Puts one comment where the model is set, saying it is current as of a date and linking https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations for newer models; does not repeat it elsewhere in the code", "type": "semantic"},
         {"text": "Where it sets turn-detection values such as vad_threshold, keeps them in the same block as the model, with a comment saying they belong together", "type": "semantic"},
         {"text": "Sets mode or max_turn_silence explicitly (not relying on the LiveKit plugin's 100ms default turn-silence windows)", "type": "semantic"},
         {"text": "Requires livekit-agents 1.8.12 or newer in the install command, dependency file or instructions (the first release that supports assemblyai-stt-3-7-realtime-agent)", "type": "semantic"},
@@ -41,6 +43,7 @@
       "files": [],
       "assertions": [
         {"text": "Sets speech_models to [\"assemblyai-stt-3-7\"] on the transcription request", "type": "semantic"},
+        {"text": "Puts one comment where the model is set, saying it is current as of a date and linking https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations for newer models; does not repeat it elsewhere in the code", "type": "semantic"},
         {"text": "Auth uses raw API key (no Bearer prefix)", "type": "semantic"},
         {"text": "Enables PII redaction with person_name, phone_number, us_social_security_number policies", "type": "semantic"},
         {"text": "Uses LLM Gateway (llmgw.us.assemblyai.com), NOT LeMUR", "type": "semantic"},
@@ -75,6 +78,7 @@
         {"text": "Does NOT install assemblyai[extras] — the extra was removed in Python SDK 1.0.0", "type": "semantic"},
         {"text": "Captures microphone PCM itself (pyaudio, sounddevice, or equivalent) and passes 16-bit PCM chunks to the transcriber's stream() method", "type": "semantic"},
         {"text": "Sets speech_model to assemblyai-stt-3-7-realtime-agent or assemblyai-stt-3-7-realtime and passes sample_rate explicitly (required for PCM)", "type": "semantic"},
+        {"text": "Puts one comment where the model is set, saying it is current as of a date and linking https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations for newer models; does not repeat it elsewhere in the code", "type": "semantic"},
         {"text": "If it pins a version, pins 1.10.1 or newer (the first release that accepts the assemblyai-stt-3-7 streaming names)", "type": "semantic"}
       ]
     },
@@ -109,6 +113,7 @@
         {"text": "Updates the silence threshold mid-stream via updateConfiguration with snake_case keys (e.g. { min_turn_silence: 1000 }) or a raw UpdateConfiguration message, not by reconnecting and not with camelCase minTurnSilence", "type": "semantic"},
         {"text": "Passes sampleRate 16000 for PCM", "type": "semantic"},
         {"text": "Does not pass format_turns or end_of_turn_confidence_threshold as if they affected the AssemblyAI-STT-3.7 models", "type": "semantic"},
+        {"text": "Puts one comment where the model is set, saying it is current as of a date and linking https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations for newer models; does not repeat it elsewhere in the code", "type": "semantic"},
         {"text": "If it pins the SDK, pins assemblyai 4.43.4 or newer (the first release whose types include the assemblyai-stt-3-7 streaming names)", "type": "semantic"}
       ]
     },
@@ -219,6 +224,7 @@
       "files": [],
       "assertions": [
         {"text": "Sets speech_models to [\"assemblyai-stt-3-7\"], as an exact name in the code", "type": "semantic"},
+        {"text": "Puts one comment where the model is set, saying it is current as of a date and linking https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations for newer models; does not repeat it elsewhere in the code", "type": "semantic"},
         {"text": "Does not pass \"latest\" as a model name, and does not leave the model out", "type": "semantic"},
         {"text": "Tells the developer that the script stays on the named model until someone changes the code, so it doesn't pick up a newer model by itself", "type": "semantic"}
       ]
@@ -232,6 +238,7 @@
       "assertions": [
         {"text": "Adds FlowSync Pro and TaskBridge with keyterms_prompt", "type": "semantic"},
         {"text": "Leaves speech_model as universal-3-6-pro in the updated code", "type": "semantic"},
+        {"text": "Does not add a comment dating the model (\"Current as of ...\"), because the model is not being changed", "type": "semantic"},
         {"text": "Leaves min_turn_silence at 400 and max_turn_silence at 2400", "type": "semantic"},
         {"text": "Tells the developer that an AssemblyAI-STT-3.7 model is available, as something to decide on, without switching to it", "type": "semantic"}
       ]
