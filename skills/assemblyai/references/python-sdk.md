@@ -21,6 +21,7 @@ Notable additions since 1.1.0, newest first:
 | 1.6.5 | Typed Speech Understanding `summarization` in `TranscriptionConfig` (`SummarizationRequest`, `SummarizationResponse`) |
 | 1.6.4 | Dictation `rewrite_mode` (`"fast"` / `"smart"`) in `DictationConfig` |
 | 1.6.1 | Streaming `speaker_labels_revision_interval_ms` (mid-session `SpeakerRevision` messages); `LLMGateway` / `AsyncLLMGateway` client module |
+| 1.5.5 | Opt-in `acknowledge_silence` streaming param: a `RealTimeEvents.Silence` event (`SilenceEvent` with `start_ms`, `end_ms`) about once per second while no speech is transcribed. The SDK source says U3 Pro only. Ranges can overlap audio already reported as speech, so trim them with a running maximum |
 | 1.5.4 | Speech Understanding configurable through `TranscriptionConfig` |
 | 1.5.2 | **Dictation API** (§12): `DictationTranscriber`, `AsyncDictationTranscriber`, `DictationConfig` (incl. `stt_prompt`), `DictationError`, `settings.dictation_base_url`; Sync STT streaming upload via `SyncTranscriber.transcribe_live()` / push-style `open_live()`; sync and dictation config caps raised to match the service |
 | 1.3.0 | `short_file_diarization_method` on `SpeakerOptions`; `localization` on `language_detection_options`; PEP 561 `py.typed` marker |
