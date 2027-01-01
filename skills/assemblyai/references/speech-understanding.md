@@ -197,6 +197,10 @@ Generates a chaptered summary of the transcript — each chapter has timestamps,
 
 - `summary_type` (string, **required**): `"paragraph"` (longer, more detailed) or `"bullets"` (short, concise).
 - `effort` (string, default `"low"`): `"low"` or `"medium"`. `medium` spends more processing power for higher-quality summaries — use it for high-stakes meetings, multilingual audio, or very long audio (≈1.5h+). Default `low` is sufficient for most cases.
+- `headline_length` (integer, optional): Target word count for each chapter headline, from 5 to 15 (default 10).
+- `approximate_chapters` (integer, optional): Desired approximate number of chapters to divide the transcript into.
+
+> **SDK Support:** In Python, pass `speech_understanding=aai.SpeechUnderstandingRequest(request=aai.SpeechUnderstandingFeatureRequests(summarization=aai.SummarizationRequest(summary_type="bullets")))` in `TranscriptionConfig`. In Node, `speech_understanding.request.summarization` is typed on `SpeechUnderstandingRequest`.
 
 ### Example
 
@@ -237,6 +241,8 @@ Generates a chaptered summary of the transcript — each chapter has timestamps,
 ## Action Items
 
 Extracts action items from the transcript, each with the source `quote` and a `timestamp`. **Open beta.** Works with AssemblyAI-STT-3.7. Regions: US & EU.
+
+> **SDK compatibility:** The typed Speech Understanding request models in Python SDK 1.9.1 and Node SDK 4.45.0 do not expose `action_items`. Use the REST request below with SDK versions that lack this field.
 
 ### Parameters (`speech_understanding.request.action_items`)
 
