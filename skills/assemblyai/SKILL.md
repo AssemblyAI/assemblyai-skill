@@ -65,6 +65,8 @@ No API key yet? Send the developer to https://www.assemblyai.com/dashboard/signu
 
 **Streaming data zones**: `streaming.eu.assemblyai.com` keeps audio and transcripts inside the EU, processed across AWS eu-central-1 (Frankfurt), eu-north-1 (Stockholm), eu-south-1 (Milan), eu-south-2 (Spain), eu-west-1 (Ireland), and eu-west-3 (Paris). `streaming.us.assemblyai.com` keeps them in the US (us-east-1/-2, us-west-1/-2). The default `streaming.assemblyai.com` edge-routes to the nearest region in either zone.
 
+**Self-hosting**: If audio must stay in the developer's own cloud or on their own servers, some models can be self-hosted. See [Self-hosted](https://www.assemblyai.com/docs/self-hosted) for the options and how to get access. Don't guess image names or tags.
+
 ## SDKs
 
 | Language | Install | Status |
