@@ -22,7 +22,7 @@ Recent additions worth knowing about, newest first:
 | 4.41.7 | Typed Speech Understanding `summarization` request and response in the transcript config |
 | 4.41.6 | Dictation `rewrite_mode` (`"fast"` / `"smart"`) in the dictation config |
 | 4.41.5 | `speakerLabelsRevisionIntervalMs` streaming param (mid-session `speakerRevision` events; server clamps non-zero values to 120000–300000ms of audio) |
-| 4.41.2 | Opt-in `acknowledgeSilence` streaming param: a `silence` event (`start_ms`, `end_ms`) about once per second while no speech is transcribed. Sent by `universal-3-6-pro`, `universal-3-5-pro` and `assemblyai-stt-3-7-realtime`. Don't rely on it with `assemblyai-stt-3-7-realtime-agent`, which sent only one event, for the silence at the end of the session; `universal-streaming-english` sent none and gave no warning (tested Jan 1, 2027). Ranges can overlap audio already reported as speech, so trim them with a running maximum |
+| 4.41.2 | Opt-in `acknowledgeSilence` streaming param: a `silence` event (`start_ms`, `end_ms`) about once per second while no speech is transcribed. Not in the public docs, and support varies by streaming model, so test it on yours before relying on it. Ranges can overlap audio already reported as speech, so trim them with a running maximum |
 | 4.41.1 | Dictation/sync config caps raised to match the service (`stt_prompt` 6000, keyterms 100 / 8000, `llm_instruction` 2048) |
 | 4.40.0 | **`client.dictation`** for the Dictation API (§11); `client.sync.transcribeLive()` / `openLive()` streaming upload; no-speech fallback options for transcripts |
 | 4.38.0 | `client.llmGateway` (`chatCompletions()`, `listModels()`, `understanding()`), `llmGatewayBaseUrl` option, `LlmGatewayError` |
