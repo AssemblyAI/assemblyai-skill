@@ -468,38 +468,142 @@ transcriber.set_params(RealTimeSessionParameters(agent_context="What's your call
 
 ---
 
-## 9. LLM Gateway Usage from Python
+### Silence Events (SDK ≥1.5.5)
 
-The LLM Gateway provides access to LLMs via AssemblyAI's infrastructure. Use `requests` to call the gateway endpoint directly. **Do not use LeMUR — it is deprecated.**
+Set `acknowledge_silence=True` to request `Silence` events during non-speech intervals. Support varies by streaming model, so verify it with your model. Events carry `start_ms` and `end_ms`; ranges can overlap audio already reported as speech.
 
 ```python
-import requests
+from assemblyai.streaming.v3 import RealTimeEvents, RealTimeSessionParameters
 
-API_KEY = "YOUR_API_KEY"
+def on_silence(client, event):
+    print(f"Silence: {event.start_ms}ms to {event.end_ms}ms")
 
-response = requests.post(
-    "https://llmgw.us.assemblyai.com/v1/chat/completions",
-    headers={
-        "Authorization": API_KEY,
-        "Content-Type": "application/json",
-    },
-    json={
-        "model": "claude-sonnet-4-6",
-        "messages": [
-            {
-                "role": "user",
-                "content": "Summarize the key themes from this transcript: ...",
-            }
-        ],
-        "temperature": 0.5,
-    },
-)
-
-result = response.json()
-print(result["choices"][0]["message"]["content"])
+# Register the handler before enabling events on an active transcriber.
+transcriber.on(RealTimeEvents.Silence, on_silence)
+transcriber.set_params(RealTimeSessionParameters(acknowledge_silence=True))
 ```
 
-The gateway follows the OpenAI-compatible chat completions format. The `Authorization` header uses the API key directly — no Bearer prefix.
+## 9. LLM Gateway Usage from Python (SDK ≥1.6.1)
+
+`aai.LLMGateway` (and its async counterpart `aai.AsyncLLMGateway`, importable from `assemblyai.llm_gateway.v1`) is the official, first-class client for AssemblyAI's LLM Gateway. It targets `llm-gateway.assemblyai.com` and rides on the same `Client`/`AsyncClient` as the rest of the SDK. **Do not use LeMUR — it is deprecated.**
+
+### Chat Completions
+
+```python
+import assemblyai as aai
+
+aai.settings.api_key = "YOUR_API_KEY"
+
+gateway = aai.LLMGateway()
+
+completion = gateway.chat.completions.create(
+    model="claude-sonnet-4-6",
+    messages=[
+        {
+            "role": "user",
+            "content": "Summarize the key themes from this transcript: ...",
+        }
+    ],
+    temperature=0.5,
+)
+
+print(completion.choices[0].message.content)
+```
+
+Messages are plain dicts (`LLMGatewayMessageParam`). Roles can be `"user"`, `"assistant"`, `"system"`, or `"tool"`. All additional keyword arguments (e.g. `max_tokens`, `fallbacks`, `zero_data_retention`, `tools`, `tool_choice`) are forwarded directly to the Gateway endpoint.
+
+### Streaming Completions
+
+Passing `stream=True` returns an iterator of `LLMGatewayCompletionChunk`. The SDK verifies chunk parsing for OpenAI-routed models only.
+
+```python
+import assemblyai as aai
+
+gateway = aai.LLMGateway(api_key="YOUR_API_KEY")
+
+stream = gateway.chat.completions.create(
+    model="gpt-5.6-luna",
+    messages=[{"role": "user", "content": "Explain speech-to-text in 3 bullet points."}],
+    stream=True,
+)
+
+for chunk in stream:
+    if chunk.choices and chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end="")
+```
+
+### Model Discovery
+
+Query available models dynamically via `gateway.models.list()`:
+
+```python
+import assemblyai as aai
+
+gateway = aai.LLMGateway(api_key="YOUR_API_KEY")
+
+for model in gateway.models.list().data:
+    print(model.id, model.context_length, model.pricing.global_.prompt)
+```
+
+### Speech Understanding over Transcripts
+
+Run speaker identification, translation, and custom formatting on an existing transcript without needing raw text:
+
+```python
+import assemblyai as aai
+
+gateway = aai.LLMGateway(api_key="YOUR_API_KEY")
+
+result = gateway.understanding.create(
+    transcript_id="transcript_abc123",
+    request={
+        "speaker_identification": {
+            "speaker_type": "name",
+            "speakers": [{"name": "Ana"}, {"name": "Peter"}],
+        }
+    },
+)
+print(result.speech_understanding)
+```
+
+### Async LLM Gateway (`AsyncLLMGateway`)
+
+`AsyncLLMGateway` mirrors `LLMGateway` with coroutines and connection pooling. Use an async context manager:
+
+```python
+import asyncio
+from assemblyai.llm_gateway.v1 import AsyncLLMGateway
+
+async def main():
+    async with AsyncLLMGateway(api_key="YOUR_API_KEY") as gateway:
+        completion = await gateway.chat.completions.create(
+            model="claude-sonnet-4-6",
+            messages=[{"role": "user", "content": "Summarize this call."}],
+        )
+        print(completion.choices[0].message.content)
+
+asyncio.run(main())
+```
+
+### Error Handling
+
+Gateway HTTP error responses raise `aai.LLMGatewayError` (a subclass of `AssemblyAIError`) carrying `.status_code`, `.request_id`, and `.errors` (validation messages returned by the service):
+
+```python
+import assemblyai as aai
+
+gateway = aai.LLMGateway(api_key="YOUR_API_KEY")
+
+try:
+    completion = gateway.chat.completions.create(
+        model="non-existent-model",
+        messages=[{"role": "user", "content": "Hello"}],
+    )
+except aai.LLMGatewayError as e:
+    print(f"Gateway error {e.status_code} (req: {e.request_id}): {e}")
+    if e.errors:
+        print("Validation details:", e.errors)
+```
 
 ---
 
@@ -689,7 +793,7 @@ See `references/text-to-speech.md` for splitting an LLM's tokens into sentences,
 
 ## 14. Asyncio Support
 
-Every product has an asyncio transcriber or client: `AsyncTranscriber` (`prerecorded.v2`), `AsyncSyncTranscriber` (`sync.v1`), `AsyncDictationTranscriber` (`dictation.v1`, ≥1.5.2), `AsyncTextToSpeech` / `AsyncTTSSession` (`tts.v1`, ≥1.8.2), and `AsyncRealTimeTranscriber` (`streaming.v3`).
+Every product has an asyncio transcriber or client: `AsyncTranscriber` (`prerecorded.v2`), `AsyncSyncTranscriber` (`sync.v1`), `AsyncDictationTranscriber` (`dictation.v1`, ≥1.5.2), `AsyncTextToSpeech` / `AsyncTTSSession` (`tts.v1`, ≥1.8.2), `AsyncRealTimeTranscriber` (`streaming.v3`), and `AsyncLLMGateway` (`llm_gateway.v1`, ≥1.6.1).
 
 The async HTTP transcribers hold a connection pool, so use them as async context managers and the pool is always released:
 
