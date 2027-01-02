@@ -679,23 +679,16 @@ transcript = aai.Transcriber(config=config).transcribe("https://example.com/audi
 if transcript.status == aai.TranscriptStatus.error:
     raise Exception(f"Transcription failed: {transcript.error}")
 
-# Step 2: Send to LLM Gateway
-import requests
-
-llm_response = requests.post(
-    "https://llmgw.us.assemblyai.com/v1/chat/completions",
-    headers={"Authorization": aai.settings.api_key, "Content-Type": "application/json"},
-    json={
-        "model": "claude-sonnet-4-6",
-        "messages": [
-            {"role": "system", "content": "Summarize the following transcript."},
-            {"role": "user", "content": transcript.text},
-        ],
-    },
+# Step 2: Send to LLM Gateway (Python SDK ≥1.6.1)
+gateway = aai.LLMGateway()
+completion = gateway.chat.completions.create(
+    model="claude-sonnet-4-6",
+    messages=[
+        {"role": "system", "content": "Summarize the following transcript."},
+        {"role": "user", "content": transcript.text},
+    ],
 )
-
-summary = llm_response.json()["choices"][0]["message"]["content"]
-print(summary)
+print(completion.choices[0].message.content)
 ```
 
 ### Key Points for the Transcribe-Then-Analyze Pattern
